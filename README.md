@@ -12,6 +12,7 @@
 [![Documentation](https://img.shields.io/badge/Docs-Available-brightgreen.svg)](https://ikelaiah.github.io/chronokit-fp/)
 [![Tests](https://github.com/ikelaiah/chronokit-fp/actions/workflows/test.yml/badge.svg)](https://github.com/ikelaiah/chronokit-fp/actions/workflows/test.yml)
 [![Status](https://img.shields.io/badge/Status-Stable-brightgreen.svg)]()
+[![Part of FP Toolkit](https://img.shields.io/badge/part%20of-FP%20Toolkit-1D3EC2.svg)](https://ikelaiah.github.io/fp-toolkit/)
 
 ChronoKit-FP is a lightweight toolkit designed to make date and time handling in Free Pascal easier for everyone. Whether you're calculating business days, handling timezones, or formatting dates, ChronoKit-FP offers practical tools to simplify your work.
 
