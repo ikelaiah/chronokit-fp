@@ -1,60 +1,91 @@
-# Learn ChronoKit-FP one concept at a time
+# Five small programs for learning ChronoKit
 
-This path uses the preferred v1.7 API only. Each step is a complete program
-under `examples/LearningPath/`; the documentation links to its source instead
-of copying a second version. Compile a program with the source-based command
-from the README, or add the `ChronoKit` unit through the Lazarus package.
+Each lesson uses fixed inputs so you can compare your result with the one
+shown here. [Install Free Pascal](Getting-Started.md), open a terminal in
+the repository root and create a `build` directory if you need one.
+
+```sh
+fpc -Fusrc -FUbuild -FEbuild examples/LearningPath/01-DatesAndWallClocks.lpr
+```
+
+Run `.\build\01-DatesAndWallClocks.exe` on Windows or
+`./build/01-DatesAndWallClocks` on Linux. Substitute the next filename
+as you go, or [browse the complete programs](guides/recipes.md).
 
 ## 1. Dates and wall clocks
 
-Run [01-DatesAndWallClocks.lpr](../examples/LearningPath/01-DatesAndWallClocks.lpr).
+[01-DatesAndWallClocks.lpr](../examples/LearningPath/01-DatesAndWallClocks.lpr)
+uses the same day twice. `EncodeDate` gives you midnight. `EncodeDateTime`
+adds a time of day. Neither value carries a timezone.
 
-A `TDateTime` can represent a calendar **date** at midnight or an unzoned
-**wall clock** with a time of day. Start here for ordinary dates. The program
-also shows `StartOfQuarter(Value)` and `EndOfQuarter(Value)`: starts are at
-midnight and ends are the last millisecond of the quarter.
+```text
+Date: 2026-08-17
+Wall clock: 2026-08-17 09:30
+Quarter starts: 2026-07-01
+Quarter ends: 2026-09-30 23:59:59.999
+```
+
+**Try it.** Move the clock to October 1. Both [quarter boundaries](guides/date-time-arithmetic.md) move, even if you leave the date-only value alone.
 
 ## 2. Calendar periods and exact durations
 
-Run [02-PeriodsAndDurations.lpr](../examples/LearningPath/02-PeriodsAndDurations.lpr).
+[02-PeriodsAndDurations.lpr](../examples/LearningPath/02-PeriodsAndDurations.lpr)
+starts at the end of January in a leap year. February has no 31st, so
+`AddPeriod` selects its last day. `AddDuration` advances exactly 24 hours.
 
-Use `TCalendarPeriod` for calendar-relative language such as “one month”. Use
-`TDuration` for exact elapsed time such as “24 hours”. Months and years are
-never silently converted into seconds.
+```text
+Start: 2024-01-31 10:00
+One calendar month: 2024-02-29 10:00
+Exactly 24 hours: 2024-02-01 10:00
+```
+
+**Try it.** Change the year to 2025. Which result moves to February 28?
 
 ## 3. Half-open ranges
 
-Run [03-HalfOpenRanges.lpr](../examples/LearningPath/03-HalfOpenRanges.lpr).
+[03-HalfOpenRanges.lpr](../examples/LearningPath/03-HalfOpenRanges.lpr)
+tests both ends of a workday. A range includes the start and excludes
+the end. In interval notation, that is `[09:00, 17:00)`.
 
-`TDateTimeRange` includes its start and excludes its end: `[start, end)`. This
-makes adjoining bookings unambiguous—09:00 belongs to a 09:00–17:00 workday,
-while 17:00 does not.
+```text
+09:00 included: TRUE
+17:00 included: FALSE
+```
+
+**Try it.** Test 16:59 instead. Then see how [two bookings share a boundary](guides/durations-and-ranges.md#use-half-open-ranges-for-schedules).
 
 ## 4. Business calendars
 
-Run [04-BusinessCalendars.lpr](../examples/LearningPath/04-BusinessCalendars.lpr).
+[04-BusinessCalendars.lpr](../examples/LearningPath/04-BusinessCalendars.lpr)
+starts on Friday 7 August. Monday the 10th is a holiday.
+`BusinessDaysBetween` counts Friday the 7th and Tuesday through Friday
+the following week. `AddBusinessDays` starts counting **after** the 7th.
 
-The default is Monday through Friday. Create a `TBusinessCalendar` when a
-holiday or different work week matters. `BusinessDaysBetween` counts business
-**dates** inclusively and ignores input times; reverse the dates to obtain a
-negative count.
+```text
+Business dates, inclusive: 5
+Five-business-day deadline: 2026-08-17
+```
+
+**Try it.** Pass `[]` as the holiday list. The count becomes six and
+the deadline moves to Friday the 14th. [Trace the working days](Business-Calendars.md#deadline-recipe).
 
 ## 5. Named timezones and DST
 
-Run [05-NamedTimeZones.lpr](../examples/LearningPath/05-NamedTimeZones.lpr).
+[05-NamedTimeZones.lpr](../examples/LearningPath/05-NamedTimeZones.lpr)
+uses `ConvertBetweenTimeZones` to show a New York meeting in UTC.
 
-Timezone conversion begins only when an application has a named source or
-target zone. `ConvertBetweenTimeZones` interprets the input clock in the
-source zone and returns the target clock for the same instant. A `TDateTime`
-does not remember a timezone, so retain the target name beside it. `UTC` works
-on Windows and Linux; other names are platform-native. A DST gap or overlap in
-the **source** clock raises `ETimeZoneError` rather than guessing.
+```text
+New York clock: 2024-01-15 09:30
+Same instant in UTC: 2024-01-15 14:30
+```
 
-## Choose quickly
+**Try it.** Change January to July. Daylight saving moves the UTC clock to
+13:30. If the source time falls in a skipped or repeated hour,
+ChronoKit raises `ETimeZoneError`. See the
+[timezone contract](Timezone-Contract.md) for the platform names and error rules.
 
-- Need a value type, operation, or error rule? Read the
-  [decision guides](Decision-Guides.md).
-- Need a task or method name? Search the generated
-  [API reference](API-Reference.md) or the [cheat sheet](Cheat-Sheet.md).
-- Need more detail about a named-zone error? Read the
-  [timezone contract](Timezone-Contract.md).
+## Where to go next
+
+Use the [decision guides](Decision-Guides.md) to choose a type or operation,
+the [cheat sheet](Cheat-Sheet.md) to find a method by task, or the
+[API reference](API-Reference.md) to check its parameters.
