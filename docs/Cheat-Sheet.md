@@ -1,6 +1,8 @@
 # ChronoKit-FP searchable cheat sheet
 
-Use your browser or editor's find command and search for what you want to do:
+In the online manual, press `/` and type a method name such as
+`AddBusinessDays`. Press Enter to jump to its declaration.
+To search this page by task, try these terms.
 `parse`, `format`, `today`, `add`, `subtract`, `difference`, `between`,
 `start`, `end`, `round`, `business`, `holiday`, `range`, `interval`, `week`,
 `timezone`, `UTC`, or `DST`.
@@ -208,6 +210,7 @@ return zero, one, or two ranges.
 ## Calendar reporting
 
 ```pascal
+// Pair the ISO year with the week. December 30, 2024 belongs to 2025-W01.
 ISOYear := TChronoKit.GetISOYear(Value);
 ISOWeek := TChronoKit.GetISOWeek(Value);
 Quarter := TChronoKit.GetQuarter(Value);

@@ -31,7 +31,9 @@ SEMVER_PATTERN = re.compile(r"^(?P<major>0|[1-9]\d*)\.(?P<minor>0|[1-9]\d*)\.(?P
 TAG_VERSION_PATTERN = re.compile(r"^v[.\-]?(?P<version>\d+\.\d+\.\d+)(?:[.\-].*)?$")
 MOVING_SOURCE_REFS = ("", "main", "master", "HEAD", "head")
 CHANGELOG_HEADING = re.compile(r"(?m)^##\s*\[\s*(?P<version>\d+\.\d+\.\d+)\s*\]")
-PACKAGE_VERSION_PATTERN = re.compile(r'<Version\s+Major="?(?P<major>\d+)"?\s+Minor="?(?P<minor>\d+)"?')
+PACKAGE_VERSION_PATTERN = re.compile(
+    r'<Version\s+Major="?(?P<major>\d+)"?\s+Minor="?(?P<minor>\d+)"?(?:\s+Release="?(?P<patch>\d+)"?)?'
+)
 SOURCE_VERSION_PATTERN = re.compile(r"@version\s+(?P<version>\d+\.\d+\.\d+)")
 README_VERSION_PATTERN = re.compile(r"[Vv]ersion-(?P<version>\d+\.\d+\.\d+)")
 API_MANIFEST_VERSION_PATTERN = re.compile(r"ChronoKit-v(?P<version>\d+\.\d+\.\d+)-")
@@ -158,11 +160,11 @@ def metadata_errors(root: Path, current: str) -> list[str]:
         package_match = PACKAGE_VERSION_PATTERN.search(content)
         if not package_match:
             errors.append(f"package metadata does not declare a version: {lpk_path}")
-        elif f"{package_match.group('major')}.{package_match.group('minor')}" != f"{major}.{minor}":
-            errors.append(
-                f"package metadata declares {package_match.group('major')}.{package_match.group('minor')}, "
-                f"expected {major}.{minor}: {lpk_path}"
-            )
+        else:
+            # Lazarus omits the Release attribute for a zero patch number.
+            package = ".".join(package_match.group(key) or "0" for key in ("major", "minor", "patch"))
+            if package != current:
+                errors.append(f"package metadata declares {package}, expected {current}: {lpk_path}")
     else:
         errors.append(f"package metadata file is missing: {lpk_path}")
 

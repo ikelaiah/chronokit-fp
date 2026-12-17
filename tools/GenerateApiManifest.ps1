@@ -1,5 +1,6 @@
 [CmdletBinding()]
 param(
+  [Parameter(Mandatory)]
   [ValidateSet('windows', 'linux')]
   [string]$Platform,
   [switch]$Check
@@ -8,9 +9,10 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
+$version = (Get-Content -Raw (Join-Path $repositoryRoot 'docs/versions.json') | ConvertFrom-Json).current
 $sourcePath = Join-Path $repositoryRoot 'src\ChronoKit.pas'
 $manifestPath = Join-Path $repositoryRoot (
-  "api\ChronoKit-v1.7.0-$Platform.txt")
+  "api\ChronoKit-v$version-$Platform.txt")
 $definitions = [Collections.Generic.HashSet[string]]::new(
   [StringComparer]::OrdinalIgnoreCase)
 if ($Platform -eq 'windows') {
@@ -81,7 +83,7 @@ $selected = $selectedLines -join "`n"
 $selected = [regex]::Replace($selected, '(?ms)\{(?!\$).*?\}', '')
 $selected = [regex]::Replace($selected, '(?m)//.*$', '')
 $manifestLines = [Collections.Generic.List[string]]::new()
-$manifestLines.Add('# ChronoKit-FP v1.7.0 public API manifest')
+$manifestLines.Add("# ChronoKit-FP v$version public API manifest")
 $manifestLines.Add("platform=$Platform")
 $manifestLines.Add('')
 foreach ($line in ($selected -split "`n")) {

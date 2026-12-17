@@ -75,11 +75,13 @@ python tools/test_check_docs.py
 python tools/test_check_release.py
 python tools/check_docs.py
 python tools/check_release.py --pre-tag --expected-version X.Y.Z
-python tools/build_all_docs.py --site-root build/docs-site --released
+python tools/build_all_docs.py --site-root build/docs-site --development-current
 python tools/check_built_docs.py --site build/docs-site
 ```
 
-A release PR must not merge while any of these fail.
+Resolve any failures before merging. The preview uses the checkout for the
+pending release and tags for historical versions. After pushing the annotated
+tag, run the released checks above before publishing the site.
 
 ## Building documentation
 
