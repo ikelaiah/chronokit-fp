@@ -4,6 +4,12 @@ on:
   pull_request:
     types: [opened, reopened, synchronize]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      candidate:
+        description: Release commit prepared by the caller
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -49,7 +55,16 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Restore release candidate
+        if: inputs.candidate != ''
+        uses: ./.github/actions/restore-candidate
+        with:
+          sha: ${{ inputs.candidate }}
 
       - name: Install Free Pascal on Windows
         if: runner.os == 'Windows'
@@ -143,9 +158,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
+
+      - name: Restore release candidate
+        if: inputs.candidate != ''
+        uses: ./.github/actions/restore-candidate
+        with:
+          sha: ${{ inputs.candidate }}
 
       - name: Run documentation builder tests
         run: |
@@ -154,6 +176,7 @@ jobs:
           python3 tools/test_check_built_docs.py
           python3 tools/test_check_docs.py
           python3 tools/test_check_release.py
+          python3 tools/test_prepare_release.py
           python3 tools/check_docs.py
 
       - name: Run release metadata validation in pre-tag mode
