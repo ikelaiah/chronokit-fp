@@ -265,7 +265,7 @@ rules.
 
 ## Preferred public method index
 
-This index includes the preferred v1.7 `TChronoKit` methods. Deprecated 1.x
+This index includes the preferred v1.8 `TChronoKit` methods. Deprecated 1.x
 methods are indexed in the [migration guide](MIGRATION-v1.6-to-v2.0.md).
 
 | Task group | Methods |
