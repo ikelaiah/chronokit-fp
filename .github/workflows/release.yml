@@ -65,6 +65,8 @@ jobs:
   package:
     needs: [prepare, ci]
     runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.archive.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,6 +76,7 @@ jobs:
         with:
           sha: ${{ needs.prepare.outputs.sha }}
       - name: Build and verify all editions using a local candidate tag
+        id: archive
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
@@ -84,6 +87,8 @@ jobs:
           cd artifacts
           sha256sum --check "chronokit-fp-docs-$VERSION.zip.sha256"
           unzip -tq "chronokit-fp-docs-$VERSION.zip"
+          digest=$(sha256sum "chronokit-fp-docs-$VERSION.zip" | cut -d' ' -f1)
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: offline-${{ needs.prepare.outputs.sha }}
@@ -135,7 +140,7 @@ jobs:
             --notes-file "docs/RELEASE-NOTES-$tag.md"
 
   documentation:
-    needs: [prepare, publish]
+    needs: [prepare, package, publish]
     permissions:
       contents: read
       pages: write
@@ -143,3 +148,5 @@ jobs:
     uses: ./.github/workflows/publish-documentation.yml
     with:
       release_version: ${{ needs.prepare.outputs.version }}
+      release_commit: ${{ needs.prepare.outputs.sha }}
+      archive_sha256: ${{ needs.package.outputs.sha256 }}

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Releases now verify public downloads, checksums and every documentation
+  version after deployment. Maintainers can rerun verification independently.
+
 ## [1.8.0] - 2026-12-17
 
 ### Added

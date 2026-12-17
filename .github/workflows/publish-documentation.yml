@@ -10,6 +10,14 @@ on:
         description: Version just published by the release workflow on main
         type: string
         required: true
+      release_commit:
+        description: Candidate tested by Windows and Linux CI
+        type: string
+        required: true
+      archive_sha256:
+        description: Digest computed before uploading the release assets
+        type: string
+        required: true
   workflow_run:
     workflows: [Check documentation release]
     types: [completed]
@@ -22,6 +30,8 @@ concurrency:
 
 jobs:
   build:
+    outputs:
+      revision: ${{ steps.checkout.outputs.commit }}
     if: >-
       github.ref == 'refs/heads/main' &&
       ((github.event_name == 'workflow_dispatch' && inputs.release_version != '') ||
@@ -36,6 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out documentation source on main
+        id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # A release dispatch starts at the parent of the newly pushed commit.
@@ -97,3 +108,13 @@ jobs:
       - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+  verify:
+    needs: [build, deploy]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/verify-release.yml
+    with:
+      revision: ${{ needs.build.outputs.revision }}
+      release_commit: ${{ inputs.release_commit }}
+      archive_sha256: ${{ inputs.archive_sha256 }}

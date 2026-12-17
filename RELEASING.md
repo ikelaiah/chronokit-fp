@@ -47,9 +47,36 @@ the previous version. The release date uses UTC.
    The publisher checks the current version on `main`, rebuilds from tags
    and deploys through the protected `github-pages` environment.
 
-After the run, check the [latest release](https://github.com/ikelaiah/chronokit-fp/releases/latest)
-and [live manual](https://ikelaiah.github.io/chronokit-fp/). The new version
-should be marked current and every older version should remain selectable.
+6. **Verify** checks the public release and live site after Pages deploys.
+   It runs for automated releases and manual Pages deployments. A failed
+   check fails the run and leaves the published release in place.
+
+## Verify an existing release
+
+Open [Verify release](https://github.com/ikelaiah/chronokit-fp/actions/workflows/verify-release.yml)
+and choose **Run workflow** on **main**, or run `gh workflow run verify-release.yml --ref main`.
+This read-only check downloads the current release without publishing or
+deploying anything. The run summary records the tag commit, archive digest
+and totals for versions, pages and public files.
+
+The verifier checks that the latest stable GitHub release matches the
+catalogue. It downloads the public ZIP and checksum, compares both sizes and
+SHA-256 digests with GitHub, checks the checksum filename and verifies each
+ZIP entry. The automated release also compares the tag commit and ZIP digest
+with the values captured before publication.
+
+It checks links, anchors, version selectors and release metadata in the
+downloaded manuals. It then compares the live root, each version directory
+and every public file with the corresponding archived bytes.
+
+Each URL gets up to six attempts for timeouts, temporary HTTP failures
+(including 429 and 503), newly deployed files returning 404, or stale Pages
+content. Delays start at two seconds and double up to 32 seconds. A numeric
+`Retry-After` can extend a wait to 60 seconds. Invalid checksums and
+permanent HTTP failures stop verification. The job times out after 15 minutes.
+
+To run locally from an up-to-date checkout with full history and release
+tags, use `python tools/verify_release.py`. This command needs internet access.
 
 ## Recover from a failed run
 
@@ -60,7 +87,10 @@ should be marked current and every older version should remain selectable.
   GitHub Releases for a partial draft. Finish that draft with the tested
   ZIP and checksum, or use **Re-run failed jobs** if no draft exists and
   `main` still points at the tagged candidate. Never move a published tag.
-- **After publication** — retry just the documentation with
+- **Verification failed** — inspect the failing URL or checksum in the logs.
+  If the service recovered, retry **Verify release**. Investigate any digest
+  mismatch before distributing the download.
+- **Deployment failed** — retry just the documentation with
   `gh workflow run documentation.yml --ref main`. The check matches the
   latest stable release to the catalogue and starts the same publisher.
 
@@ -134,6 +164,7 @@ python tools/test_check_built_docs.py
 python tools/test_check_docs.py
 python tools/test_check_release.py
 python tools/test_prepare_release.py
+python tools/test_verify_release.py
 python tools/check_docs.py
 python tools/check_release.py --pre-tag --expected-version X.Y.Z
 python tools/build_all_docs.py --site-root build/docs-site --development-current
