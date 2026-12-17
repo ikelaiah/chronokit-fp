@@ -12,6 +12,7 @@ uses
 type
   TPeriodsDurationsTests = class(TTestCase)
   published
+    procedure TestDurationBeforeAndAcrossEpoch;
     procedure Test158_CalendarPeriodArithmetic;
     procedure Test159_ExactDurationArithmetic;
     procedure Test160_DurationConstructionRejectsOverflow;
@@ -109,6 +110,26 @@ begin
       Raised := True;
   end;
   AssertTrue('Second conversion overflow must raise ERangeError', Raised);
+end;
+
+procedure TPeriodsDurationsTests.TestDurationBeforeAndAcrossEpoch;
+var
+  Morning, Noon, Midnight: TDateTime;
+  TwelveHours: TDuration;
+begin
+  Morning := EncodeDateTime(1899, 12, 29, 9, 0, 0, 0);
+  Noon := EncodeDateTime(1899, 12, 29, 12, 0, 0, 0);
+  Midnight := EncodeDate(1899, 12, 30);
+  TwelveHours := TChronoKit.DurationFromParts(0, 12);
+  AssertEquals('Morning precedes noon even on a negative date',
+    Int64(10800000), TChronoKit.DurationBetween(Morning, Noon).Milliseconds);
+  AssertEquals('A range crossing day zero lasts twelve hours',
+    TwelveHours.Milliseconds,
+    TChronoKit.RangeDuration(TChronoKit.CreateRange(Noon, Midnight)).Milliseconds);
+  AssertEquals('Going forward reaches midnight', Midnight,
+    TChronoKit.AddDuration(Noon, TwelveHours));
+  AssertEquals('Going backward reaches the previous noon', Noon,
+    TChronoKit.SubtractDuration(Midnight, TwelveHours));
 end;
 
 initialization

@@ -27,7 +27,7 @@ function CKDurationBetween(const AStart, AEnd: TDateTime): TCKDuration;
 implementation
 
 uses
-  SysUtils, DateUtils;
+  SysUtils, DateUtils, Math;
 
 const
   CKMillisecondsPerSecond = 1000;
@@ -167,43 +167,50 @@ end;
 
 function CKSubtractPeriod(const AValue: TDateTime;
   const APeriod: TCKCalendarPeriod): TDateTime;
+var
+  Inverse: TCKCalendarPeriod;
 begin
-  Result := AValue;
-  if APeriod.Years <> 0 then
-    Result := IncYear(Result, NegateCalendarComponent(APeriod.Years));
-  if APeriod.Months <> 0 then
-    Result := IncMonth(Result, NegateCalendarComponent(APeriod.Months));
-  if APeriod.Days <> 0 then
-    Result := IncDay(Result, NegateCalendarComponent(APeriod.Days));
-  if APeriod.Hours <> 0 then
-    Result := IncHour(Result, NegateCalendarComponent(APeriod.Hours));
-  if APeriod.Minutes <> 0 then
-    Result := IncMinute(Result, NegateCalendarComponent(APeriod.Minutes));
-  if APeriod.Seconds <> 0 then
-    Result := IncSecond(Result, NegateCalendarComponent(APeriod.Seconds));
-  if APeriod.Milliseconds <> 0 then
-    Result := IncMilliSecond(Result,
-      NegateCalendarComponent(APeriod.Milliseconds));
+  Inverse.Years := NegateCalendarComponent(APeriod.Years);
+  Inverse.Months := NegateCalendarComponent(APeriod.Months);
+  Inverse.Days := NegateCalendarComponent(APeriod.Days);
+  Inverse.Hours := NegateCalendarComponent(APeriod.Hours);
+  Inverse.Minutes := NegateCalendarComponent(APeriod.Minutes);
+  Inverse.Seconds := NegateCalendarComponent(APeriod.Seconds);
+  Inverse.Milliseconds := NegateCalendarComponent(APeriod.Milliseconds);
+  Result := CKAddPeriod(AValue, Inverse);
+end;
+
+function FromLinearDays(const ADays: Double): TDateTime;
+var
+  Day: Int64;
+  Milliseconds: Integer;
+begin
+  if ADays >= 0 then
+    Exit(ADays);
+
+  Day := Floor64(ADays);
+  // Avoid encoding an almost-midnight result as the wrong negative day.
+  Milliseconds := Round((ADays - Day) * MSecsPerDay);
+  if Milliseconds = MSecsPerDay then
+    Exit(Day + 1);
+  Result := Day - Milliseconds / MSecsPerDay;
 end;
 
 function CKAddDuration(const AValue: TDateTime;
   const ADuration: TCKDuration): TDateTime;
 begin
-  Result := AValue + ADuration.Milliseconds /
-    (Int64(CKSecondsPerDay) * CKMillisecondsPerSecond);
+  Result := FromLinearDays(CKLinearDays(AValue) + ADuration.Milliseconds / MSecsPerDay);
 end;
 
 function CKSubtractDuration(const AValue: TDateTime;
   const ADuration: TCKDuration): TDateTime;
 begin
-  Result := AValue - ADuration.Milliseconds /
-    (Int64(CKSecondsPerDay) * CKMillisecondsPerSecond);
+  Result := FromLinearDays(CKLinearDays(AValue) - ADuration.Milliseconds / MSecsPerDay);
 end;
 
 function CKDurationBetween(const AStart, AEnd: TDateTime): TCKDuration;
 begin
-  Result.Milliseconds := Round((AEnd - AStart) * CKSecondsPerDay *
-    CKMillisecondsPerSecond);
+  Result.Milliseconds := Round((CKLinearDays(AEnd) - CKLinearDays(AStart)) * MSecsPerDay);
 end;
 
 end.

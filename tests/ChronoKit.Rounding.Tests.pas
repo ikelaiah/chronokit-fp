@@ -12,6 +12,7 @@ uses
 type
   TRoundingTests = class(TTestCase)
   published
+    procedure TestNearestMinuteAtMidpoint;
     procedure Test46_FloorDateSecond;
     procedure Test47_FloorDateMinute;
     procedure Test48_FloorDateHour;
@@ -372,6 +373,18 @@ begin
   AssertEquals('EndOfWeek at Sunday midnight must end the containing week',
     EncodeDateTime(2024, 3, 9, 23, 59, 59, 999),
     TChronoKit.EndOfWeek(EncodeDate(2024, 3, 3)), OneMillisecond);
+end;
+
+procedure TRoundingTests.TestNearestMinuteAtMidpoint;
+var
+  Midpoint: TDateTime;
+begin
+  Midpoint := EncodeDateTime(2024, 7, 15, 10, 30, 30, 0);
+  AssertEquals('An exact tie rounds down', EncodeDateTime(2024, 7, 15, 10, 30, 0, 0),
+    TChronoKit.RoundDate(Midpoint, duMinute));
+  AssertEquals('One millisecond past the tie rounds up',
+    EncodeDateTime(2024, 7, 15, 10, 31, 0, 0),
+    TChronoKit.RoundDate(IncMillisecond(Midpoint), duMinute));
 end;
 
 initialization

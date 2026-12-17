@@ -12,6 +12,7 @@ uses
 type
   TDateBasicsTests = class(TTestCase)
   published
+    procedure TestLastRepresentableDate;
     procedure Test01_Now;
     procedure Test02_Today;
     procedure Test04_Year;
@@ -348,6 +349,18 @@ begin
   Date2 := EncodeDate(2024, 6, 15);
   AssertTrue('IsSameYear should work correctly',
     TChronoKit.IsSameYear(Date1, Date2));
+end;
+
+procedure TDateBasicsTests.TestLastRepresentableDate;
+var
+  LastDay, LastMoment: TDateTime;
+begin
+  LastDay := EncodeDate(9999, 12, 31);
+  LastMoment := EncodeDateTime(9999, 12, 31, 23, 59, 59, 999);
+  AssertEquals('Last month ends within the supported calendar',
+    LastMoment, TChronoKit.EndOfMonth(LastDay));
+  AssertEquals('Last year ends within the supported calendar',
+    LastMoment, TChronoKit.EndOfYear(LastDay));
 end;
 
 initialization
