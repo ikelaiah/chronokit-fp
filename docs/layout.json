@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "release": "1.8.1",
+  "release": "1.8.2",
   "site_title": "ChronoKit-FP documentation",
   "description": "Practical date, time, business-calendar and timezone documentation for Free Pascal and Lazarus.",
   "required_pages": [
@@ -38,6 +38,7 @@
     "PR-v1.7.1.md",
     "PR-v1.8.0.md",
     "PR-v1.8.1.md",
+    "PR-v1.8.2.md",
     "RELEASE-NOTES-v1.1.0.md",
     "RELEASE-NOTES-v1.2.0.md",
     "RELEASE-NOTES-v1.3.0.md",
@@ -48,6 +49,7 @@
     "RELEASE-NOTES-v1.7.1.md",
     "RELEASE-NOTES-v1.8.0.md",
     "RELEASE-NOTES-v1.8.1.md",
+    "RELEASE-NOTES-v1.8.2.md",
     "V2-DECISION.md"
   ],
   "navigation": [
@@ -102,6 +104,7 @@
     "PR-v1.7.1.md",
     "PR-v1.8.0.md",
     "PR-v1.8.1.md",
+    "PR-v1.8.2.md",
     "RELEASE-NOTES-v1.1.0.md",
     "RELEASE-NOTES-v1.2.0.md",
     "RELEASE-NOTES-v1.3.0.md",
@@ -112,6 +115,7 @@
     "RELEASE-NOTES-v1.7.1.md",
     "RELEASE-NOTES-v1.8.0.md",
     "RELEASE-NOTES-v1.8.1.md",
+    "RELEASE-NOTES-v1.8.2.md",
     "V2-DECISION.md"
   ],
   "project": [
