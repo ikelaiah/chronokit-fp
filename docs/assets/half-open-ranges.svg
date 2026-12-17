@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 234" role="img" aria-labelledby="title desc">
+  <title id="title">Two adjacent bookings share a boundary</title>
+  <desc id="desc">The first booking ends just before 13:00. Only the second booking includes 13:00.</desc>
+  <rect width="660" height="234" fill="#fafbff"/>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="600" fill="#172955">
+    <g text-anchor="middle">
+      <text x="60" y="37">09:00</text>
+      <text x="330" y="37">13:00</text>
+      <text x="600" y="37">17:00</text>
+    </g>
+    <path d="M60 50v111M330 50v111M600 50v111" stroke="#a4b3cf" stroke-width="2" stroke-dasharray="4 4"/>
+    <g stroke="#314caa" stroke-width="5">
+      <path d="M60 79H330"/>
+      <circle cx="60" cy="79" r="8" fill="#314caa"/>
+      <circle cx="330" cy="79" r="8" fill="#fafbff"/>
+    </g>
+    <text x="357" y="86" fill="#314caa">Morning ends</text>
+    <g stroke="#08675e" stroke-width="5">
+      <path d="M330 136H600"/>
+      <circle cx="330" cy="136" r="8" fill="#08675e"/>
+      <circle cx="600" cy="136" r="8" fill="#fafbff"/>
+    </g>
+    <text x="304" y="143" text-anchor="end" fill="#08675e">Afternoon starts</text>
+    <path d="M32 175H628" stroke="#ccd4e4"/>
+    <circle cx="195" cy="204" r="8" fill="#172955"/>
+    <text x="214" y="211" font-weight="400">Included</text>
+    <circle cx="368" cy="204" r="7" fill="none" stroke="#172955" stroke-width="3"/>
+    <text x="387" y="211" font-weight="400">Excluded</text>
+  </g>
+</svg>

@@ -36,6 +36,24 @@ The API also provides `GetDayOfWeek`, `GetDayOfYear`, `GetMillisecond`,
 `GetSemester`, `IsAM`, and `IsPM`. See the [API Reference](../API-Reference.md)
 for the complete preferred method list.
 
+## Group reports by ISO week
+
+Use `GetISOYear` and `GetISOWeek` together as a reporting key. The ISO week
+begins on Monday and takes its year from Thursday. In contrast,
+`StartOfWeek` returns Sunday at midnight.
+
+| Date | Calendar year | ISO reporting key |
+|---|---|---|
+| Sunday 29 December 2024 | 2024 | 2024-W52 |
+| Monday 30 December 2024 | 2024 | 2025-W01 |
+| Wednesday 1 January 2025 | 2025 | 2025-W01 |
+
+```pascal
+Value := EncodeDate(2024, 12, 30);
+WriteLn(Format('%.4d-W%.2d', [
+  TChronoKit.GetISOYear(Value), TChronoKit.GetISOWeek(Value)]));
+```
+
 ## Boundaries and rounding
 
 Use named boundaries when the unit is known in code:
@@ -52,6 +70,11 @@ a supported `TDateUnit`. A ceiling is an upper boundary, not the final
 representable instant from an `EndOf*` method. `duSeason` is deprecated and
 raises `EArgumentException`; seasons need an application-specific hemisphere
 and definition.
+
+For `RoundDate`, an exact tie goes to the earlier boundary. For example,
+10:30:30.000 rounds down to 10:30 at minute precision, while 10:30:30.001
+rounds up to 10:31. Month rounding switches after midnight on the 15th.
+Half-year rounding uses midnight on March 15 and September 15.
 
 The executable [dates and wall clocks example](../../examples/LearningPath/01-DatesAndWallClocks.lpr)
 demonstrates quarter boundaries with fixed input data.

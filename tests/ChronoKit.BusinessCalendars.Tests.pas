@@ -34,64 +34,54 @@ procedure TBusinessCalendarTests.Test30_IsBusinessDay;
 var
   Monday, Saturday: TDateTime;
 begin
-  WriteLn('Test30_IsBusinessDay:Starting');
   Monday := EncodeDate(2024, 1, 15);    // Monday
   Saturday := EncodeDate(2024, 1, 20);  // Saturday
   AssertTrue('Monday should be a business day',
     TChronoKit.IsBusinessDay(Monday));
   AssertFalse('Saturday should not be a business day',
     TChronoKit.IsBusinessDay(Saturday));
-  WriteLn('Test30_IsBusinessDay:Finished');
 end;
 
 procedure TBusinessCalendarTests.Test31_NextBusinessDay;
 var
   Friday, Monday: TDateTime;
 begin
-  WriteLn('Test31_NextBusinessDay:Starting');
   Friday := EncodeDate(2024, 1, 19);    // Friday
   Monday := EncodeDate(2024, 1, 22);    // Next Monday
   AssertEquals('Next business day after Friday should be Monday',
     Monday, TChronoKit.NextBusinessDay(Friday));
-  WriteLn('Test31_NextBusinessDay:Finished');
 end;
 
 procedure TBusinessCalendarTests.Test32_PreviousBusinessDay;
 var
   Monday, Friday: TDateTime;
 begin
-  WriteLn('Test32_PreviousBusinessDay:Starting');
   Monday := EncodeDate(2024, 1, 22);    // Monday
   Friday := EncodeDate(2024, 1, 19);    // Previous Friday
   AssertEquals('Previous business day before Monday should be Friday',
     Friday, TChronoKit.PreviousBusinessDay(Monday));
-  WriteLn('Test32_PreviousBusinessDay:Finished');
 end;
 
 procedure TBusinessCalendarTests.Test33_AddBusinessDays;
 var
   StartDate, Expected: TDateTime;
 begin
-  WriteLn('Test33_AddBusinessDays:Starting');
   StartDate := EncodeDate(2024, 1, 15); // Monday
   Expected := EncodeDate(2024, 1, 19);  // Friday (4 business days later)
   AssertEquals('AddBusinessDays should skip weekends',
     Expected, TChronoKit.AddBusinessDays(StartDate, 4));
-  WriteLn('Test33_AddBusinessDays:Finished');
 end;
 
 procedure TBusinessCalendarTests.Test131_DefaultBusinessCalendarCompatibility;
 var
   Friday: TDateTime;
 begin
-  WriteLn('Test131_DefaultBusinessCalendarCompatibility:Starting');
   Friday := EncodeDate(2026, 12, 25);
 
   AssertTrue('Legacy IsBusinessDay should still treat Friday as a business day',
     TChronoKit.IsBusinessDay(Friday));
   AssertEquals('Legacy AddBusinessDays should still use Monday through Friday',
     Friday, TChronoKit.AddBusinessDays(EncodeDate(2026, 12, 24), 1));
-  WriteLn('Test131_DefaultBusinessCalendarCompatibility:Finished');
 end;
 
 procedure TBusinessCalendarTests.Test132_BusinessCalendarHolidays;
@@ -99,7 +89,6 @@ var
   Calendar: TBusinessCalendar;
   Holiday, Tuesday: TDateTime;
 begin
-  WriteLn('Test132_BusinessCalendarHolidays:Starting');
   Holiday := EncodeDateTime(2024, 1, 1, 12, 30, 0, 0);
   Tuesday := EncodeDate(2024, 1, 2);
   Calendar := TChronoKit.CreateBusinessCalendar([Holiday]);
@@ -108,7 +97,6 @@ begin
     TChronoKit.IsBusinessDay(EncodeDate(2024, 1, 1), Calendar));
   AssertTrue('Non-holiday weekday should remain a business day',
     TChronoKit.IsBusinessDay(Tuesday, Calendar));
-  WriteLn('Test132_BusinessCalendarHolidays:Finished');
 end;
 
 procedure TBusinessCalendarTests.Test133_AlternativeWorkingWeek;
@@ -116,7 +104,6 @@ var
   Calendar: TBusinessCalendar;
   Sunday, Friday: TDateTime;
 begin
-  WriteLn('Test133_AlternativeWorkingWeek:Starting');
   Calendar := TChronoKit.CreateBusinessCalendar(
     [bwdSunday, bwdMonday, bwdTuesday, bwdWednesday, bwdThursday], []);
   Sunday := EncodeDate(2024, 1, 7);
@@ -126,7 +113,6 @@ begin
     TChronoKit.IsBusinessDay(Sunday, Calendar));
   AssertFalse('Friday should be configurable as a non-working day',
     TChronoKit.IsBusinessDay(Friday, Calendar));
-  WriteLn('Test133_AlternativeWorkingWeek:Finished');
 end;
 
 procedure TBusinessCalendarTests.Test134_ConfiguredBusinessDayNavigation;
@@ -134,7 +120,6 @@ var
   Calendar: TBusinessCalendar;
   Friday, MondayHoliday, Tuesday: TDateTime;
 begin
-  WriteLn('Test134_ConfiguredBusinessDayNavigation:Starting');
   Friday := EncodeDate(2023, 12, 29);
   MondayHoliday := EncodeDate(2024, 1, 1);
   Tuesday := EncodeDate(2024, 1, 2);
@@ -148,14 +133,12 @@ begin
     Tuesday, TChronoKit.AddBusinessDays(Friday, 1, Calendar));
   AssertEquals('AddBusinessDays should skip holidays when moving backward',
     Friday, TChronoKit.AddBusinessDays(Tuesday, -1, Calendar));
-  WriteLn('Test134_ConfiguredBusinessDayNavigation:Finished');
 end;
 
 procedure TBusinessCalendarTests.Test135_InvalidBusinessCalendar;
 var
   Calendar: TBusinessCalendar;
 begin
-  WriteLn('Test135_InvalidBusinessCalendar:Starting');
   try
     TChronoKit.CreateBusinessCalendar([], []);
     Fail('CreateBusinessCalendar should reject an empty working week');
@@ -175,7 +158,6 @@ begin
       AssertTrue('Operation validation should explain the working-day requirement',
         Pos('working day', LowerCase(E.Message)) > 0);
   end;
-  WriteLn('Test135_InvalidBusinessCalendar:Finished');
 end;
 
 procedure TBusinessCalendarTests.Test136_LeapDayHolidayBoundary;
@@ -183,14 +165,12 @@ var
   Calendar: TBusinessCalendar;
   StartDate, Expected: TDateTime;
 begin
-  WriteLn('Test136_LeapDayHolidayBoundary:Starting');
   Calendar := TChronoKit.CreateBusinessCalendar([EncodeDate(2024, 2, 29)]);
   StartDate := EncodeDateTime(2024, 2, 28, 15, 45, 30, 125);
   Expected := EncodeDateTime(2024, 3, 1, 15, 45, 30, 125);
 
   AssertEquals('A leap-day holiday should be skipped and preserve the time',
     Expected, TChronoKit.AddBusinessDays(StartDate, 1, Calendar));
-  WriteLn('Test136_LeapDayHolidayBoundary:Finished');
 end;
 
 procedure TBusinessCalendarTests.Test137_MonthEndBusinessDayBoundary;
@@ -198,7 +178,6 @@ var
   Calendar: TBusinessCalendar;
   January30, January31Holiday, February1: TDateTime;
 begin
-  WriteLn('Test137_MonthEndBusinessDayBoundary:Starting');
   January30 := EncodeDate(2024, 1, 30);
   January31Holiday := EncodeDate(2024, 1, 31);
   February1 := EncodeDate(2024, 2, 1);
@@ -208,7 +187,6 @@ begin
     February1, TChronoKit.AddBusinessDays(January30, 1, Calendar));
   AssertEquals('Backward calculation should cross month end after a holiday',
     January30, TChronoKit.AddBusinessDays(February1, -1, Calendar));
-  WriteLn('Test137_MonthEndBusinessDayBoundary:Finished');
 end;
 
 procedure TBusinessCalendarTests.Test138_WeekStartBusinessDayBoundary;
@@ -216,7 +194,6 @@ var
   Calendar: TBusinessCalendar;
   Thursday, Sunday: TDateTime;
 begin
-  WriteLn('Test138_WeekStartBusinessDayBoundary:Starting');
   Calendar := TChronoKit.CreateBusinessCalendar(
     [bwdSunday, bwdMonday, bwdTuesday, bwdWednesday, bwdThursday], []);
   Thursday := EncodeDate(2024, 1, 4);
@@ -226,7 +203,6 @@ begin
     Sunday, TChronoKit.NextBusinessDay(Thursday, Calendar));
   AssertEquals('Previous business day should remain strict at the week start',
     Thursday, TChronoKit.PreviousBusinessDay(Sunday, Calendar));
-  WriteLn('Test138_WeekStartBusinessDayBoundary:Finished');
 end;
 
 procedure TBusinessCalendarTests.Test139_ZeroBusinessDaysPreservesInput;
@@ -234,13 +210,11 @@ var
   Calendar: TBusinessCalendar;
   Saturday: TDateTime;
 begin
-  WriteLn('Test139_ZeroBusinessDaysPreservesInput:Starting');
   Calendar := TChronoKit.CreateBusinessCalendar([]);
   Saturday := EncodeDateTime(2024, 1, 6, 9, 15, 30, 250);
 
   AssertEquals('Zero business days should return the exact input value',
     Saturday, TChronoKit.AddBusinessDays(Saturday, 0, Calendar));
-  WriteLn('Test139_ZeroBusinessDaysPreservesInput:Finished');
 end;
 
 procedure TBusinessCalendarTests.Test168_BusinessDaysBetweenCountsInclusiveDates;

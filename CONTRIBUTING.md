@@ -114,6 +114,14 @@ Fixes #123
 
 ### Testing
 
+Follow the [test commands](README.md#run-the-tests) from the repository root.
+The five named zones default to native identifiers. The two system DST tests
+use known 2024 transitions for New York and Sydney. For other system zones
+with DST, set `CHRONOKIT_TEST_SYSTEM_GAP` and `CHRONOKIT_TEST_SYSTEM_OVERLAP`
+to local clocks in a skipped and a repeated hour, respectively, using
+`yyyy-mm-dd hh:nn:ss`. The tests report missing fixtures as ignored. CI
+provides all seven fixtures explicitly. Leave the computer's timezone alone.
+
 - Add unit tests for new functionality
 - Ensure all tests pass before submitting PR
 - Ensure the Windows and Linux pull-request checks pass

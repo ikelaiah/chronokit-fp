@@ -436,8 +436,7 @@ type
       deprecated 'Use FormatDateTime';
 
     {
-      @description Formats a TDateTime value as text. This is the preferred,
-                   task-oriented name for the established GetAsString behavior.
+      @description Formats a date and time. An empty format uses the system settings.
 
       @param AValue The date/time value to format.
       @param AFormat Optional Free Pascal date/time format. If empty, the system
@@ -494,8 +493,7 @@ type
       deprecated 'Use ParseDateTime';
 
     {
-      @description Parses text as a TDateTime value. This is the preferred,
-                   task-oriented name for the established FromString behavior.
+      @description Parses date and time text. Raises EConvertError if parsing fails.
 
       @param AValue The date/time text to parse.
       @param AFormat Optional explicit format matching AValue. If empty, the
@@ -589,7 +587,7 @@ type
     class function GetDay(const AValue: TDateTime): Integer; static;
     
     {
-      @description Returns the day of the week for a given date.
+      @description Returns the weekday from Sunday (1) through Saturday (7).
       
       @usage Use to determine if a date falls on a specific day (e.g., weekend) or for scheduling.
       
@@ -740,8 +738,7 @@ type
       and EncodeDateTime internally. }
     
     {
-      @description Creates a new TDateTime value with the year component replaced.
-                   Other components (month, day, time) remain the same.
+      @description Changes the year, moving February 29 to February 28 in a common year.
       
       @usage Use to shift a date to a different year while keeping the month, day, and time.
       
@@ -749,10 +746,6 @@ type
       @param AYear The new year value (e.g., 2025).
         
       @returns TDateTime - A new date/time value with the specified year.
-      
-      @warning If the original date is February 29th and the new year is not a leap year,
-               the resulting date might be invalid or adjusted (e.g., to Feb 28th),
-               depending on the underlying `EncodeDateTime` behavior.
       
       @example
         var
@@ -770,8 +763,7 @@ type
     class function SetYear(const AValue: TDateTime; const AYear: Integer): TDateTime; static;
     
     {
-      @description Creates a new TDateTime value with the month component replaced.
-                   Other components (year, day, time) remain the same.
+      @description Changes the month, clipping the day to the last day of a shorter month.
       
       @usage Use to shift a date to a different month within the same year, keeping the day and time.
       
@@ -779,10 +771,6 @@ type
       @param AMonth The new month value (1-12).
         
       @returns TDateTime - A new date/time value with the specified month.
-      
-      @warning If the original day is invalid for the new month (e.g., setting month to February
-               when the day is 31), the result might be invalid or adjusted (e.g., to the last
-               day of the new month), depending on `EncodeDateTime`.
       
       @example
         var
@@ -810,8 +798,7 @@ type
         
       @returns TDateTime - A new date/time value with the specified day.
       
-      @warning If the new day value is invalid for the given month and year (e.g., day 31
-               for April), the result might be invalid or adjusted, depending on `EncodeDateTime`.
+      @raises EConvertError if the day does not exist in the selected month.
       
       @example
         var
@@ -949,8 +936,7 @@ type
       Negative values can be used to subtract time. They rely on `DateUtils` functions. }
     
     {
-      @description Adds (or subtracts if negative) a specified number of years to a TDateTime value.
-                   Attempts to preserve the month and day.
+      @description Adds signed years. February 29 moves to February 28 in a common year.
       
       @usage Use for date calculations involving whole years, like anniversaries or expiration dates.
       
@@ -958,9 +944,6 @@ type
       @param AYears The number of years to add (negative value subtracts).
         
       @returns TDateTime - A new date/time value adjusted by the specified number of years.
-      
-      @warning If the original date is February 29th and the target year is not a leap year,
-               the day will be adjusted to February 28th (`IncYear` behavior).
       
       @example
         var
@@ -1239,8 +1222,6 @@ type
         
       @returns TDateTime - The last moment (Dec 31st, 23:59:59.999) of the same year as AValue.
       
-      @warning Relies on `CeilingDate(AValue, duYear) - OneMillisecond`.
-      
       @example
         var
           MyDate, EndDate: TDateTime;
@@ -1260,8 +1241,6 @@ type
       @param AValue The original TDateTime value.
         
       @returns TDateTime - The last moment (last day, 23:59:59.999) of the same month and year as AValue.
-      
-      @warning Relies on `CeilingDate(AValue, duMonth) - OneMillisecond`. Correctly handles leap years for February.
       
       @example
         var
@@ -1287,8 +1266,6 @@ type
         
       @returns TDateTime - The last moment (Saturday, 23:59:59.999) of the week containing AValue.
       
-      @warning Relies on `CeilingDate(AValue, duWeek) - OneMillisecond`. Assumes Sunday is the first day of the week.
-      
       @example
         var
           MyDate, EndDate: TDateTime;
@@ -1310,8 +1287,6 @@ type
         
       @returns TDateTime - The same date as AValue, but with the time set to 23:59:59.999.
       
-      @warning Relies on `CeilingDate(AValue, duDay) - OneMillisecond`.
-      
       @example
         var
           MyDate, EndDate: TDateTime;
@@ -1331,8 +1306,6 @@ type
       @param AValue The original TDateTime value.
         
       @returns TDateTime - The same date and hour as AValue, with minutes, seconds, and milliseconds set to their maximum values.
-      
-      @warning Relies on `CeilingDate(AValue, duHour) - OneMillisecond`.
       
       @example
         var
@@ -1593,8 +1566,7 @@ type
       const ACalendar: TBusinessCalendar): TDateTime; overload; static;
     
     {
-      @description Adds or subtracts business days. The calendar overload applies
-                   configured weekdays and holidays.
+      @description Moves by working days, excluding the start. Zero preserves the input.
       
       @usage Use to calculate work-related deadlines or schedules, like "due in 5 business days".
       
@@ -1670,10 +1642,9 @@ type
         end;
     }
     class function GetQuarter(const AValue: TDateTime): Integer; static;
-    { Returns the first day of a validated calendar quarter.
-      Raises EArgumentException unless AYear is 1..9999 and AQuarter is 1..4.
-      See docs/API-Additions-v1.7.0.md and
-      examples/LearningPath/01-DatesAndWallClocks.lpr. }
+    { @description Returns the start of quarter 1-4 in year 1-9999.
+      @raises EArgumentException for a year or quarter outside these limits.
+      @see examples/LearningPath/01-DatesAndWallClocks.lpr }
     class function StartOfQuarter(const AYear,
       AQuarter: Integer): TDateTime; overload; static;
     {
@@ -1784,7 +1755,7 @@ type
     class function FloorDate(const AValue: TDateTime; const AUnit: TDateUnit): TDateTime; static;
     
     {
-      @description Rounds a TDateTime value up to the beginning of the next specified time unit.
+      @description Advances to the next boundary. Exact week and year boundaries stay unchanged.
       
       @usage Use to find the boundary point after a given time at a specific precision level
              (e.g., ceiling to the start of the next hour).
@@ -1799,7 +1770,7 @@ type
                to their next boundary (e.g., Ceil(10:00:00, duHour) -> 11:00:00).
                This differs from 'EndOf...' functions. Handles duYear, duHalfYear, duQuarter,
                duBiMonth, duMonth, duWeek, duDay, duHour, duMinute, and duSecond.
-               duSeason currently returns the input unchanged.
+               duSeason raises EArgumentException.
       
       @example
         var
@@ -1823,62 +1794,71 @@ type
     }
     class function CeilingDate(const AValue: TDateTime; const AUnit: TDateUnit): TDateTime; static;
 
-    { Creates an explicit calendar-relative period. }
+    { @description Builds a calendar period. Omitted components default to zero. }
     class function CreateCalendarPeriod(const AYears: Integer = 0;
       const AMonths: Integer = 0; const ADays: Integer = 0;
       const AHours: Integer = 0; const AMinutes: Integer = 0;
       const ASeconds: Integer = 0;
       const AMilliseconds: Integer = 0): TCalendarPeriod; static;
 
-    { Carries fixed-size components and months into years; days never carry
-      into months because calendar month lengths vary. }
+    { @description Carries months into years and time into days. Days stay separate from months. }
     class function NormalizeCalendarPeriod(
       const AValue: TCalendarPeriod): TCalendarPeriod; static;
 
-    { Creates an exact duration with checked Int64 arithmetic.
-      Raises ERangeError when the result cannot fit in Int64 milliseconds. }
+    { @description Combines days through milliseconds. Raises ERangeError on Int64 overflow. }
     class function DurationFromParts(const ADays: Int64 = 0;
       const AHours: Int64 = 0; const AMinutes: Int64 = 0;
       const ASeconds: Int64 = 0;
       const AMilliseconds: Int64 = 0): TDuration; static;
+    { @description Converts signed seconds to milliseconds. Raises ERangeError on Int64 overflow. }
     class function DurationFromSeconds(
       const ASeconds: Int64): TDuration; static;
 
-    { Applies calendar components in years-to-milliseconds order. }
+    { @description Applies components from years to milliseconds, in that order. }
     class function AddPeriod(const AValue: TDateTime;
       const APeriod: TCalendarPeriod): TDateTime; static;
+    { @description Subtracts components from years to milliseconds. Month-end clipping can lose a day. }
     class function SubtractPeriod(const AValue: TDateTime;
       const APeriod: TCalendarPeriod): TDateTime; static;
 
-    { Adds or subtracts an exact elapsed millisecond count. }
+    { @description Moves forward by a signed millisecond count. Use UTC for elapsed time across DST. }
     class function AddDuration(const AValue: TDateTime;
       const ADuration: TDuration): TDateTime; static;
+    { @description Subtracts a signed millisecond count from the supplied clock. }
     class function SubtractDuration(const AValue: TDateTime;
       const ADuration: TDuration): TDateTime; static;
 
-    { Returns AEnd - AStart rounded once to the nearest millisecond. }
+    { @description Returns the signed difference (end minus start), rounded once to milliseconds. }
     class function DurationBetween(const AStart,
       AEnd: TDateTime): TDuration; static;
 
     { Half-open range operations validate both endpoints and raise
       EArgumentException when a range start is later than its end. }
-    { Creates a half-open range. Raises EArgumentException when AStart > AEnd. }
+    { @description Includes the start and excludes the end. Reversed endpoints raise EArgumentException. }
     class function CreateRange(const AStart,
       AEnd: TDateTime): TDateTimeRange; static;
+    { @description Tests whether a value lies at or after the start and strictly before the end. }
     class function RangeContains(const ARange: TDateTimeRange;
       const AValue: TDateTime): Boolean; static;
+    { @description Returns True when the two ranges share time. Touching endpoints do not overlap. }
     class function RangesOverlap(const AFirst,
       ASecond: TDateTimeRange): Boolean; static;
+    { @description Returns the elapsed duration of the range. Equal endpoints give zero. }
     class function RangeDuration(
       const ARange: TDateTimeRange): TDuration; static;
+    { @description Tests whether one nonempty range ends exactly where the other begins. }
     class function RangesTouch(const AFirst,
       ASecond: TDateTimeRange): Boolean; static;
+    { @description Returns the time between the nearest endpoints, or zero for overlap or contact. }
     class function RangeGap(const AFirst,
       ASecond: TDateTimeRange): TDuration; static;
+    { @description Removes shared time and returns zero, one or two ranges in chronological order. }
     class function SubtractRange(const AValue,
       ARemove: TDateTimeRange): TDateTimeRangeArray; static;
+    { @description Merges touching or overlapping ranges. An empty range leaves the other unchanged. }
     class function TryMergeRanges(const AFirst, ASecond: TDateTimeRange;
       out AMerged: TDateTimeRange): Boolean; static;
+    { @description Writes the shared range on success. Returns False if no time is shared. }
     class function TryIntersectRanges(const AFirst, ASecond: TDateTimeRange;
       out AIntersection: TDateTimeRange): Boolean; static;
     
@@ -2337,7 +2317,7 @@ type
     
     { Additional component getters }
     {
-      @description Returns the ISO year (week-based year) for a given TDateTime value.
+      @description Returns the year of the Thursday in this Monday-to-Sunday ISO week.
       
       @usage Use to get the ISO year for a specific date.
       
@@ -2360,7 +2340,7 @@ type
     }
     class function GetISOYear(const AValue: TDateTime): Integer; static;
     {
-      @description Returns the ISO week number (week of the year) for a given TDateTime value.
+      @description Returns the ISO week (1-53). Week 1 contains January 4. Pair with GetISOYear.
       
       @usage Use to get the ISO week number for a specific date.
       
@@ -2390,8 +2370,6 @@ type
         
       @returns Integer - The epidemiological year.
       
-      @warning The implementation details are not clear from the interface definition.
-      
       @example
         var
           MyDate: TDateTime;
@@ -2412,8 +2390,6 @@ type
       @param AValue The TDateTime value to check.
         
       @returns Integer - The epidemiological week number (1-53).
-      
-      @warning The implementation details are not clear from the interface definition.
       
       @example
         var
@@ -2436,8 +2412,6 @@ type
         
       @returns Integer - The semester (1 or 2).
       
-      @warning The implementation details are not clear from the interface definition.
-      
       @example
         var
           MyDate: TDateTime;
@@ -2452,7 +2426,8 @@ type
     
     { Date rounding functions }
     {
-      @description Rounds a TDateTime value to the nearest specified time unit.
+      @description Rounds to the nearer boundary, with ties going down. Month and
+                   half-year rounding use fixed cutoffs on the 15th.
       
       @usage Use to round date/time values to a specific precision level (e.g., round to the nearest hour).
       
@@ -2461,8 +2436,10 @@ type
         
       @returns TDateTime - The date/time value rounded to the specified unit.
       
-      @warning The implementation details are not clear from the interface definition.
-      
+      @warning Monthly rounding switches after midnight on the 15th. Half-year
+               rounding switches after midnight on March 15 or September 15.
+               The deprecated duSeason raises EArgumentException.
+
       @example
         var
           MyDateTime, RoundedDateTime: TDateTime;
@@ -2470,10 +2447,10 @@ type
           MyDateTime := EncodeDateTime(2024, 7, 15, 10, 30, 45, 500);
           
           RoundedDateTime := TChronoKit.RoundDate(MyDateTime, duHour);
-          // RoundedDateTime: 2024-07-15 10:00:00.000 (Rounded to the nearest hour)
+          // RoundedDateTime: 2024-07-15 11:00:00.000 (Rounded to the nearest hour)
           
           RoundedDateTime := TChronoKit.RoundDate(MyDateTime, duMinute);
-          // RoundedDateTime: 2024-07-15 10:30:00.000 (Rounded to the nearest minute)
+          // RoundedDateTime: 2024-07-15 10:31:00.000 (Rounded to the nearest minute)
           
           RoundedDateTime := TChronoKit.RoundDate(MyDateTime, duDay);
           // RoundedDateTime: 2024-07-15 00:00:00.000 (Rounded to the nearest day)
@@ -2491,8 +2468,6 @@ type
         
       @returns TTimeZoneInfo - The time zone information.
       
-      @warning The implementation details are not clear from the interface definition.
-      
       @example
         var
           MyDate: TDateTime;
@@ -2505,7 +2480,7 @@ type
     }
     class function GetTimeZone(const AValue: TDateTime): TTimeZoneInfo; static;
       deprecated 'Use GetSystemTimeZoneInfo';
-    { Returns information for AValue interpreted in the system timezone. }
+    { @description Returns the system zone name, UTC offset in minutes and DST status for this clock. }
     class function GetSystemTimeZoneInfo(
       const AValue: TDateTime): TTimeZoneInfo; static;
     {
@@ -2514,8 +2489,6 @@ type
       @usage Use to get the current system time zone.
       
       @returns string - The current system time zone.
-      
-      @warning The implementation details are not clear from the interface definition.
       
       @example
         var
@@ -2532,8 +2505,6 @@ type
       @usage Use to get a list of all available time zones.
       
       @returns TStringArray - An array of time zone names.
-      
-      @warning The implementation details are not clear from the interface definition.
       
       @example
         var
@@ -2614,8 +2585,6 @@ type
         
       @returns Double - The decimal date representation.
       
-      @warning The implementation details are not clear from the interface definition.
-      
       @example
         var
           MyDate: TDateTime;
@@ -2639,8 +2608,6 @@ type
         
       @returns Int64 - The total number of seconds.
       
-      @warning The implementation details are not clear from the interface definition.
-      
       @example
         var
           MyPeriod: TDateSpan;
@@ -2662,8 +2629,6 @@ type
         
       @returns TDateSpan - The duration represented by the total seconds.
       
-      @warning The implementation details are not clear from the interface definition.
-      
       @example
         var
           TotalSeconds: Int64;
@@ -2684,8 +2649,6 @@ type
       @param AValue The TDateSpan to standardize.
         
       @returns TDateSpan - The standardized TDateSpan.
-      
-      @warning The implementation details are not clear from the interface definition.
       
       @example
         var
@@ -3023,7 +2986,7 @@ type
     }
     class function WithTimeZone(const AValue: TDateTime; const ATimeZone: string): TDateTime; static;
       deprecated 'Use SystemLocalToTimeZone';
-    { Converts a wall clock in the system timezone to the named target zone. }
+    { @description Shows a system-local clock in the named target zone, preserving the instant. }
     class function SystemLocalToTimeZone(const AValue: TDateTime;
       const ATimeZone: string): TDateTime; static;
     
@@ -3066,7 +3029,7 @@ type
     }
     class function ForceTimeZone(const AValue: TDateTime; const ATimeZone: string): TDateTime; static;
       deprecated 'Use TimeZoneToSystemLocal';
-    { Interprets AValue in the named source zone and converts it to system local. }
+    { @description Reads a clock in the named source zone and shows it in the system zone. }
     class function TimeZoneToSystemLocal(const AValue: TDateTime;
       const ATimeZone: string): TDateTime; static;
     {

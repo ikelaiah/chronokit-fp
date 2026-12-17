@@ -10,9 +10,11 @@ uses
   ChronoKit;
 
 type
+  TTestZone = (tzNewYork, tzLondon, tzSydney, tzTokyo, tzAuckland);
+
   TTimeZoneTests = class(TTestCase)
   private
-    function FixtureName(const AVariable: string): string;
+    function FixtureName(AZone: TTestZone): string;
     function FixtureDateTime(const AVariable: string): TDateTime;
     function NamedWallClockToUTC(const AValue: TDateTime;
       const ATimeZone: string): TDateTime;
@@ -51,21 +53,51 @@ implementation
 type
   TStringArray = array of string;
 
-function TTimeZoneTests.FixtureName(const AVariable: string): string;
+function TTimeZoneTests.FixtureName(AZone: TTestZone): string;
+const
+  Variables: array[TTestZone] of string = (
+    'CHRONOKIT_TEST_NEW_YORK', 'CHRONOKIT_TEST_LONDON', 'CHRONOKIT_TEST_SYDNEY',
+    'CHRONOKIT_TEST_TOKYO', 'CHRONOKIT_TEST_AUCKLAND');
+  NativeNames: array[TTestZone] of string = (
+    {$IFDEF WINDOWS}
+    'Eastern Standard Time', 'GMT Standard Time', 'AUS Eastern Standard Time',
+    'Tokyo Standard Time', 'New Zealand Standard Time'
+    {$ELSE}
+    'America/New_York', 'Europe/London', 'Australia/Sydney',
+    'Asia/Tokyo', 'Pacific/Auckland'
+    {$ENDIF}
+  );
 begin
-  Result := SysUtils.GetEnvironmentVariable(AVariable);
-  AssertTrue(AVariable + ' must name a platform-native timezone fixture',
-    Result <> '');
+  Result := GetEnvironmentVariable(Variables[AZone]);
+  if Result = '' then
+    Result := NativeNames[AZone];
 end;
 
 function TTimeZoneTests.FixtureDateTime(const AVariable: string): TDateTime;
 var
-  FixtureText: string;
+  FixtureText, Zone: string;
+  IsGap: Boolean;
 begin
-  FixtureText := SysUtils.GetEnvironmentVariable(AVariable);
-  AssertTrue(AVariable + ' must contain a system-local fixture',
-    FixtureText <> '');
-  Result := ScanDateTime('yyyy-mm-dd hh:nn:ss', FixtureText);
+  FixtureText := GetEnvironmentVariable(AVariable);
+  if FixtureText <> '' then
+    Exit(ScanDateTime('yyyy-mm-dd hh:nn:ss', FixtureText));
+
+  Zone := TChronoKit.GetSystemTimeZone;
+  IsGap := AVariable = 'CHRONOKIT_TEST_SYSTEM_GAP';
+  case Zone of
+    'Eastern Standard Time', 'America/New_York':
+      if IsGap then
+        Result := EncodeDateTime(2024, 3, 10, 2, 30, 0, 0)
+      else
+        Result := EncodeDateTime(2024, 11, 3, 1, 30, 0, 0);
+    'AUS Eastern Standard Time', 'Australia/Sydney':
+      if IsGap then
+        Result := EncodeDateTime(2024, 10, 6, 2, 30, 0, 0)
+      else
+        Result := EncodeDateTime(2024, 4, 7, 2, 30, 0, 0);
+    else
+      Ignore('Set ' + AVariable + ' to a local transition in ' + Zone);
+  end;
 end;
 
 function TTimeZoneTests.NamedWallClockToUTC(const AValue: TDateTime;
@@ -220,7 +252,7 @@ var
   AfterTransitionUTC, BeforeTransitionUTC: TDateTime;
   NewYork: string;
 begin
-  NewYork := FixtureName('CHRONOKIT_TEST_NEW_YORK');
+  NewYork := FixtureName(tzNewYork);
   BeforeTransitionUTC := NamedWallClockToUTC(
     EncodeDateTime(2024, 3, 10, 1, 59, 59, 0), NewYork);
   AfterTransitionUTC := NamedWallClockToUTC(
@@ -239,7 +271,7 @@ var
   AfterTransitionUTC, BeforeTransitionUTC: TDateTime;
   NewYork: string;
 begin
-  NewYork := FixtureName('CHRONOKIT_TEST_NEW_YORK');
+  NewYork := FixtureName(tzNewYork);
   BeforeTransitionUTC := NamedWallClockToUTC(
     EncodeDateTime(2024, 11, 3, 0, 59, 59, 0), NewYork);
   AfterTransitionUTC := NamedWallClockToUTC(
@@ -258,7 +290,7 @@ var
   LeapDayUTC, PostTransitionUTC: TDateTime;
   NewYork: string;
 begin
-  NewYork := FixtureName('CHRONOKIT_TEST_NEW_YORK');
+  NewYork := FixtureName(tzNewYork);
   LeapDayUTC := NamedWallClockToUTC(
     EncodeDateTime(2024, 2, 29, 23, 59, 59, 0), NewYork);
   PostTransitionUTC := NamedWallClockToUTC(
@@ -348,7 +380,7 @@ var
   SummerUTC, WinterUTC: TDateTime;
   NewYork: string;
 begin
-  NewYork := FixtureName('CHRONOKIT_TEST_NEW_YORK');
+  NewYork := FixtureName(tzNewYork);
   WinterUTC := NamedWallClockToUTC(
     EncodeDateTime(2024, 1, 15, 12, 0, 0, 0), NewYork);
   SummerUTC := NamedWallClockToUTC(
@@ -367,7 +399,7 @@ var
   LocalValue, TokyoValue, UTCValue: TDateTime;
   Tokyo: string;
 begin
-  Tokyo := FixtureName('CHRONOKIT_TEST_TOKYO');
+  Tokyo := FixtureName(tzTokyo);
   LocalValue := EncodeDateTime(2024, 1, 15, 12, 0, 0, 0);
   UTCValue := TChronoKit.WithTimeZone(LocalValue, 'UTC');
   TokyoValue := TChronoKit.WithTimeZone(LocalValue, Tokyo);
@@ -381,7 +413,7 @@ var
   SummerUTC, WinterUTC: TDateTime;
   Sydney: string;
 begin
-  Sydney := FixtureName('CHRONOKIT_TEST_SYDNEY');
+  Sydney := FixtureName(tzSydney);
   SummerUTC := NamedWallClockToUTC(
     EncodeDateTime(2024, 1, 15, 12, 0, 0, 0), Sydney);
   WinterUTC := NamedWallClockToUTC(
@@ -400,7 +432,7 @@ var
   NewYork: string;
   RejectedValue: TDateTime;
 begin
-  NewYork := FixtureName('CHRONOKIT_TEST_NEW_YORK');
+  NewYork := FixtureName(tzNewYork);
   RejectedValue := EncodeDateTime(2024, 3, 10, 2, 30, 0, 0);
 
   try
@@ -424,7 +456,7 @@ var
   NewYork: string;
   RejectedValue: TDateTime;
 begin
-  NewYork := FixtureName('CHRONOKIT_TEST_NEW_YORK');
+  NewYork := FixtureName(tzNewYork);
   RejectedValue := EncodeDateTime(2024, 11, 3, 1, 30, 0, 0);
 
   try
@@ -494,11 +526,11 @@ var
   FixtureNames: array[0..4] of string;
   TimeZoneNames: TStringArray;
 begin
-  FixtureNames[0] := FixtureName('CHRONOKIT_TEST_NEW_YORK');
-  FixtureNames[1] := FixtureName('CHRONOKIT_TEST_LONDON');
-  FixtureNames[2] := FixtureName('CHRONOKIT_TEST_SYDNEY');
-  FixtureNames[3] := FixtureName('CHRONOKIT_TEST_TOKYO');
-  FixtureNames[4] := FixtureName('CHRONOKIT_TEST_AUCKLAND');
+  FixtureNames[0] := FixtureName(tzNewYork);
+  FixtureNames[1] := FixtureName(tzLondon);
+  FixtureNames[2] := FixtureName(tzSydney);
+  FixtureNames[3] := FixtureName(tzTokyo);
+  FixtureNames[4] := FixtureName(tzAuckland);
   TimeZoneNames := TChronoKit.GetTimeZoneNames;
 
   for FixtureIndex := Low(FixtureNames) to High(FixtureNames) do
@@ -518,7 +550,7 @@ var
   Sydney: string;
   UTCSummer, UTCWinter: TDateTime;
 begin
-  Sydney := FixtureName('CHRONOKIT_TEST_SYDNEY');
+  Sydney := FixtureName(tzSydney);
   LocalSummer := EncodeDateTime(2024, 1, 15, 12, 0, 0, 0);
   LocalWinter := EncodeDateTime(2024, 7, 15, 12, 0, 0, 0);
   UTCSummer := TChronoKit.WithTimeZone(LocalSummer, 'UTC');
@@ -540,8 +572,8 @@ var
   RejectedValue: TDateTime;
   SydneySummerUTC, SydneyWinterUTC: TDateTime;
 begin
-  NewYork := FixtureName('CHRONOKIT_TEST_NEW_YORK');
-  Sydney := FixtureName('CHRONOKIT_TEST_SYDNEY');
+  NewYork := FixtureName(tzNewYork);
+  Sydney := FixtureName(tzSydney);
   NewYorkWinterUTC := NamedWallClockToUTC(
     EncodeDateTime(2050, 1, 15, 12, 0, 0, 0), NewYork);
   NewYorkSummerUTC := NamedWallClockToUTC(
@@ -617,8 +649,8 @@ var
   NewYork, London: string;
   Raised: Boolean;
 begin
-  NewYork := FixtureName('CHRONOKIT_TEST_NEW_YORK');
-  London := FixtureName('CHRONOKIT_TEST_LONDON');
+  NewYork := FixtureName(tzNewYork);
+  London := FixtureName(tzLondon);
   SourceValue := EncodeDateTime(2024, 1, 15, 8, 30, 0, 0);
   Converted := TChronoKit.ConvertBetweenTimeZones(SourceValue, NewYork,
     London);

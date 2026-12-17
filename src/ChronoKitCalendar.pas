@@ -66,43 +66,19 @@ implementation
 uses
   SysUtils, DateUtils, Math;
 
-const
-  CKOneMillisecond = 1 / (SecsPerDay * MSecsPerSec);
-
-procedure DecodeDateParts(const AValue: TDateTime; out AYear, AMonth,
-  ADay: Word);
-begin
-  DecodeDate(AValue, AYear, AMonth, ADay);
-end;
-
-procedure DecodeTimeParts(const AValue: TDateTime; out AHour, AMinute,
-  ASecond, AMillisecond: Word);
-begin
-  DecodeTime(AValue, AHour, AMinute, ASecond, AMillisecond);
-end;
-
 function CKGetYear(const AValue: TDateTime): Integer;
-var
-  Year, Month, Day: Word;
 begin
-  DecodeDateParts(AValue, Year, Month, Day);
-  Result := Year;
+  Result := DateUtils.YearOf(AValue);
 end;
 
 function CKGetMonth(const AValue: TDateTime): Integer;
-var
-  Year, Month, Day: Word;
 begin
-  DecodeDateParts(AValue, Year, Month, Day);
-  Result := Month;
+  Result := DateUtils.MonthOf(AValue);
 end;
 
 function CKGetDay(const AValue: TDateTime): Integer;
-var
-  Year, Month, Day: Word;
 begin
-  DecodeDateParts(AValue, Year, Month, Day);
-  Result := Day;
+  Result := DateUtils.DayOf(AValue);
 end;
 
 function CKGetDayOfWeek(const AValue: TDateTime): Integer;
@@ -112,96 +88,84 @@ end;
 
 function CKGetDayOfYear(const AValue: TDateTime): Integer;
 begin
-  Result := DateUtils.DayOfTheYear(AValue);
+  Result := DateUtils.DayOfTheYear(Trunc(AValue));
 end;
 
 function CKGetHour(const AValue: TDateTime): Integer;
-var
-  Hour, Minute, Second, Millisecond: Word;
 begin
-  DecodeTimeParts(AValue, Hour, Minute, Second, Millisecond);
-  Result := Hour;
+  Result := DateUtils.HourOf(AValue);
 end;
 
 function CKGetMinute(const AValue: TDateTime): Integer;
-var
-  Hour, Minute, Second, Millisecond: Word;
 begin
-  DecodeTimeParts(AValue, Hour, Minute, Second, Millisecond);
-  Result := Minute;
+  Result := DateUtils.MinuteOf(AValue);
 end;
 
 function CKGetSecond(const AValue: TDateTime): Integer;
-var
-  Hour, Minute, Second, Millisecond: Word;
 begin
-  DecodeTimeParts(AValue, Hour, Minute, Second, Millisecond);
-  Result := Second;
+  Result := DateUtils.SecondOf(AValue);
 end;
 
 function CKGetMillisecond(const AValue: TDateTime): Integer;
-var
-  Hour, Minute, Second, Millisecond: Word;
 begin
-  DecodeTimeParts(AValue, Hour, Minute, Second, Millisecond);
-  Result := Millisecond;
+  Result := DateUtils.MillisecondOf(AValue);
 end;
 
 function CKSetYear(const AValue: TDateTime; const AYear: Integer): TDateTime;
 var
   Year, Month, Day, NewDay: Word;
 begin
-  DecodeDateParts(AValue, Year, Month, Day);
+  DecodeDate(AValue, Year, Month, Day);
   if (Month = 2) and (Day = 29) and not IsLeapYear(AYear) then
     NewDay := 28
   else
     NewDay := Day;
-  Result := EncodeDate(AYear, Month, NewDay) + Frac(AValue);
+  Result := ComposeDateTime(EncodeDate(AYear, Month, NewDay), AValue);
 end;
 
 function CKSetMonth(const AValue: TDateTime; const AMonth: Integer): TDateTime;
 var
   Year, Month, Day, LastDay, NewDay: Word;
 begin
-  DecodeDateParts(AValue, Year, Month, Day);
+  DecodeDate(AValue, Year, Month, Day);
   LastDay := DaysInMonth(EncodeDate(Year, AMonth, 1));
   if Day > LastDay then
     NewDay := LastDay
   else
     NewDay := Day;
-  Result := EncodeDate(Year, AMonth, NewDay) + Frac(AValue);
+  Result := ComposeDateTime(EncodeDate(Year, AMonth, NewDay), AValue);
 end;
 
 function CKSetDay(const AValue: TDateTime; const ADay: Integer): TDateTime;
 var
   Year, Month, Day: Word;
 begin
-  DecodeDateParts(AValue, Year, Month, Day);
-  Result := EncodeDate(Year, Month, ADay) + Frac(AValue);
+  DecodeDate(AValue, Year, Month, Day);
+  Result := ComposeDateTime(EncodeDate(Year, Month, ADay), AValue);
 end;
 
 function CKSetHour(const AValue: TDateTime; const AHour: Integer): TDateTime;
 var
   Hour, Minute, Second, Millisecond: Word;
 begin
-  DecodeTimeParts(AValue, Hour, Minute, Second, Millisecond);
-  Result := Trunc(AValue) + EncodeTime(AHour, Minute, Second, Millisecond);
+  DecodeTime(AValue, Hour, Minute, Second, Millisecond);
+  Result := ComposeDateTime(AValue, EncodeTime(AHour, Minute, Second, Millisecond));
 end;
 
 function CKSetMinute(const AValue: TDateTime; const AMinute: Integer): TDateTime;
 var
   Hour, Minute, Second, Millisecond: Word;
 begin
-  DecodeTimeParts(AValue, Hour, Minute, Second, Millisecond);
-  Result := Trunc(AValue) + EncodeTime(Hour, AMinute, Second, Millisecond);
+  DecodeTime(AValue, Hour, Minute, Second, Millisecond);
+  Result := ComposeDateTime(AValue, EncodeTime(Hour, AMinute, Second, Millisecond));
 end;
 
 function CKSetSecond(const AValue: TDateTime; const ASecond: Integer): TDateTime;
 var
   Hour, Minute, Second, Millisecond: Word;
 begin
-  DecodeTimeParts(AValue, Hour, Minute, Second, Millisecond);
-  Result := Trunc(AValue) + EncodeTime(Hour, Minute, ASecond, Millisecond);
+  DecodeTime(AValue, Hour, Minute, Second, Millisecond);
+  Result := ComposeDateTime(AValue, EncodeTime(Hour, Minute, ASecond, Millisecond));
 end;
 
 function CKSetMillisecond(const AValue: TDateTime;
@@ -209,30 +173,35 @@ function CKSetMillisecond(const AValue: TDateTime;
 var
   Hour, Minute, Second, Millisecond: Word;
 begin
-  DecodeTimeParts(AValue, Hour, Minute, Second, Millisecond);
-  Result := Trunc(AValue) + EncodeTime(Hour, Minute, Second, AMillisecond);
+  DecodeTime(AValue, Hour, Minute, Second, Millisecond);
+  Result := ComposeDateTime(AValue, EncodeTime(Hour, Minute, Second, AMillisecond));
 end;
 
 function CKAddYears(const AValue: TDateTime; const AYears: Integer): TDateTime;
 begin
   Result := IncYear(AValue, AYears);
 end;
+
 function CKAddMonths(const AValue: TDateTime; const AMonths: Integer): TDateTime;
 begin
   Result := IncMonth(AValue, AMonths);
 end;
+
 function CKAddDays(const AValue: TDateTime; const ADays: Integer): TDateTime;
 begin
   Result := IncDay(AValue, ADays);
 end;
+
 function CKAddHours(const AValue: TDateTime; const AHours: Integer): TDateTime;
 begin
   Result := IncHour(AValue, AHours);
 end;
+
 function CKAddMinutes(const AValue: TDateTime; const AMinutes: Integer): TDateTime;
 begin
   Result := IncMinute(AValue, AMinutes);
 end;
+
 function CKAddSeconds(const AValue: TDateTime; const ASeconds: Integer): TDateTime;
 begin
   Result := IncSecond(AValue, ASeconds);
@@ -244,8 +213,8 @@ var
   Weekday: Integer;
 begin
   Result := AValue;
-  DecodeDateParts(AValue, Year, Month, Day);
-  DecodeTimeParts(AValue, Hour, Minute, Second, Millisecond);
+  DecodeDate(AValue, Year, Month, Day);
+  DecodeTime(AValue, Hour, Minute, Second, Millisecond);
   case AUnit of
     ckduSeason:
       raise EArgumentException.Create(
@@ -273,10 +242,10 @@ begin
         Result := IncDay(Trunc(AValue), -(Weekday - 1));
       end;
     ckduDay: Result := Trunc(AValue);
-    ckduHour: Result := Trunc(AValue) + EncodeTime(Hour, 0, 0, 0);
-    ckduMinute: Result := Trunc(AValue) + EncodeTime(Hour, Minute, 0, 0);
+    ckduHour: Result := ComposeDateTime(AValue, EncodeTime(Hour, 0, 0, 0));
+    ckduMinute: Result := ComposeDateTime(AValue, EncodeTime(Hour, Minute, 0, 0));
     ckduSecond:
-      Result := Trunc(AValue) + EncodeTime(Hour, Minute, Second, 0);
+      Result := ComposeDateTime(AValue, EncodeTime(Hour, Minute, Second, 0));
   end;
 end;
 
@@ -287,8 +256,8 @@ var
   Weekday: Integer;
 begin
   Result := AValue;
-  DecodeDateParts(AValue, Year, Month, Day);
-  DecodeTimeParts(AValue, Hour, Minute, Second, Millisecond);
+  DecodeDate(AValue, Year, Month, Day);
+  DecodeTime(AValue, Hour, Minute, Second, Millisecond);
   case AUnit of
     ckduSeason:
       raise EArgumentException.Create(
@@ -349,7 +318,7 @@ function CKRoundDate(const AValue: TDateTime;
   const AUnit: TCKDateUnit): TDateTime;
 var
   FloorValue, CeilingValue, MidPoint: TDateTime;
-  FloorDiff, CeilingDiff: Double;
+  FloorDiff, CeilingDiff: Int64;
   Year, Month, Day: Word;
 begin
   FloorValue := CKFloorDate(AValue, AUnit);
@@ -357,7 +326,7 @@ begin
   case AUnit of
     ckduMonth:
       begin
-        DecodeDateParts(AValue, Year, Month, Day);
+        DecodeDate(AValue, Year, Month, Day);
         MidPoint := EncodeDate(Year, Month, 15);
         if CompareDateTime(AValue, MidPoint) <= 0 then
           Result := FloorValue
@@ -366,7 +335,7 @@ begin
       end;
     ckduHalfYear:
       begin
-        DecodeDateParts(AValue, Year, Month, Day);
+        DecodeDate(AValue, Year, Month, Day);
         if Month <= 6 then
           MidPoint := EncodeDate(Year, 3, 15)
         else
@@ -378,8 +347,9 @@ begin
       end;
     else
       begin
-        FloorDiff := Abs(AValue - FloorValue);
-        CeilingDiff := Abs(CeilingValue - AValue);
+        // Compare whole milliseconds so floating-point noise cannot break ties.
+        FloorDiff := Round((CKLinearDays(AValue) - CKLinearDays(FloorValue)) * MSecsPerDay);
+        CeilingDiff := Round((CKLinearDays(CeilingValue) - CKLinearDays(AValue)) * MSecsPerDay);
         if FloorDiff <= CeilingDiff then
           Result := FloorValue
         else
@@ -415,27 +385,27 @@ end;
 
 function CKEndOfYear(const AValue: TDateTime): TDateTime;
 begin
-  Result := IncYear(CKStartOfYear(AValue), 1) - CKOneMillisecond;
+  Result := EndOfTheYear(AValue);
 end;
 
 function CKEndOfMonth(const AValue: TDateTime): TDateTime;
 begin
-  Result := CKCeilingDate(AValue, ckduMonth) - CKOneMillisecond;
+  Result := EndOfTheMonth(AValue);
 end;
 
 function CKEndOfWeek(const AValue: TDateTime): TDateTime;
 begin
-  Result := IncDay(CKStartOfWeek(AValue), 7) - CKOneMillisecond;
+  Result := EndOfTheDay(IncDay(CKStartOfWeek(AValue), 6));
 end;
 
 function CKEndOfDay(const AValue: TDateTime): TDateTime;
 begin
-  Result := CKCeilingDate(AValue, ckduDay) - CKOneMillisecond;
+  Result := EndOfTheDay(AValue);
 end;
 
 function CKEndOfHour(const AValue: TDateTime): TDateTime;
 begin
-  Result := CKCeilingDate(AValue, ckduHour) - CKOneMillisecond;
+  Result := ComposeDateTime(AValue, EncodeTime(HourOf(AValue), 59, 59, 999));
 end;
 
 function CKIsBefore(const AValue, ADateTime: TDateTime): Boolean;
@@ -457,8 +427,8 @@ function CKIsSameMonth(const AValue, ADateTime: TDateTime): Boolean;
 var
   Year1, Month1, Day1, Year2, Month2, Day2: Word;
 begin
-  DecodeDateParts(AValue, Year1, Month1, Day1);
-  DecodeDateParts(ADateTime, Year2, Month2, Day2);
+  DecodeDate(AValue, Year1, Month1, Day1);
+  DecodeDate(ADateTime, Year2, Month2, Day2);
   Result := (Year1 = Year2) and (Month1 = Month2);
 end;
 
@@ -466,8 +436,8 @@ function CKIsSameYear(const AValue, ADateTime: TDateTime): Boolean;
 var
   Year1, Month1, Day1, Year2, Month2, Day2: Word;
 begin
-  DecodeDateParts(AValue, Year1, Month1, Day1);
-  DecodeDateParts(ADateTime, Year2, Month2, Day2);
+  DecodeDate(AValue, Year1, Month1, Day1);
+  DecodeDate(ADateTime, Year2, Month2, Day2);
   Result := Year1 = Year2;
 end;
 
@@ -531,8 +501,9 @@ begin
   ElapsedMilliseconds := Round(Fraction * MillisecondsInYear);
   if ElapsedMilliseconds >= MillisecondsInYear then
     ElapsedMilliseconds := MillisecondsInYear - 1;
-  Result := EncodeDate(Year, 1, 1) +
-    ElapsedMilliseconds / (Int64(SecsPerDay) * MSecsPerSec);
+  Result := ComposeDateTime(
+    EncodeDate(Year, 1, 1) + ElapsedMilliseconds div MSecsPerDay,
+    (ElapsedMilliseconds mod MSecsPerDay) / MSecsPerDay);
 end;
 
 function CKDateTimeToDecimalYear(const AValue: TDateTime): Double;
@@ -540,46 +511,26 @@ var
   Year, Month, Day: Word;
   DaysInYear: Integer;
 begin
-  DecodeDateParts(AValue, Year, Month, Day);
+  DecodeDate(AValue, Year, Month, Day);
   if IsLeapYear(Year) then
     DaysInYear := 366
   else
     DaysInYear := 365;
-  Result := Year + (AValue - EncodeDate(Year, 1, 1)) / DaysInYear;
+  Result := Year + (CKLinearDays(AValue) - EncodeDate(Year, 1, 1)) / DaysInYear;
 end;
 
 function CKGetISOYear(const AValue: TDateTime): Integer;
 var
-  Year, Month, Day: Word;
-  Jan4, ThisWeekMonday, FirstWeekMonday: TDateTime;
+  ISOYear: Word;
 begin
-  DecodeDateParts(AValue, Year, Month, Day);
-  Jan4 := EncodeDate(Year, 1, 4);
-  ThisWeekMonday := Trunc(AValue) - ((DayOfTheWeek(AValue) + 5) mod 7);
-  FirstWeekMonday := Trunc(Jan4) - ((DayOfTheWeek(Jan4) + 5) mod 7);
-  if ThisWeekMonday < FirstWeekMonday then
-    Result := Year - 1
-  else
-  begin
-    Jan4 := EncodeDate(Year + 1, 1, 4);
-    FirstWeekMonday := Trunc(Jan4) - ((DayOfTheWeek(Jan4) + 5) mod 7);
-    if ThisWeekMonday >= FirstWeekMonday then
-      Result := Year + 1
-    else
-      Result := Year;
-  end;
+  // Use the date alone so a negative TDateTime's fraction cannot shift the day.
+  WeekOfTheYear(Trunc(AValue), ISOYear);
+  Result := ISOYear;
 end;
 
 function CKGetISOWeek(const AValue: TDateTime): Integer;
-var
-  Year: Integer;
-  Jan4, ThisWeekMonday, FirstWeekMonday: TDateTime;
 begin
-  Year := CKGetISOYear(AValue);
-  Jan4 := EncodeDate(Year, 1, 4);
-  ThisWeekMonday := Trunc(AValue) - ((DayOfTheWeek(AValue) + 5) mod 7);
-  FirstWeekMonday := Trunc(Jan4) - ((DayOfTheWeek(Jan4) + 5) mod 7);
-  Result := ((Trunc(ThisWeekMonday) - Trunc(FirstWeekMonday)) div 7) + 1;
+  Result := WeekOfTheYear(Trunc(AValue));
 end;
 
 function CKGetSemester(const AValue: TDateTime): Integer;

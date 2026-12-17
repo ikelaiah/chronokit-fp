@@ -2,411 +2,172 @@ program ChronoKitExample;
 
 {$mode objfpc}{$H+}{$J-}
 
-{ This example demonstrates the date/time handling capabilities of ChronoKit's TChronoKit class.
-  It shows various date and time operations including:
-  - Basic operations (get current time, format dates, parse dates)
-  - Component access and modification (year, month, day, etc)
-  - Date arithmetic (add/subtract time units)
-  - Period and interval handling
-  - Period boundaries (start/end of year, month, etc)
-  - Timezone operations
-  - Date comparisons and rounding
-  - Special date operations }
-
 uses
-  SysUtils,
-  ChronoKit;
+  SysUtils, ChronoKit;
 
-procedure DemonstrateBasicOperations;
-var
-  CurrentDateTime, TodayAtMidnight, ParsedDate: TDateTime;
-  FormattedDate: string;
+const
+  DateFormat = 'yyyy-mm-dd';
+  ClockFormat = 'yyyy-mm-dd hh:nn:ss.zzz';
+
+procedure Section(const ATitle: string);
 begin
-  WriteLn('=== Basic Operations ===');
-  
-  // Get current date/time using TChronoKit helpers
-  CurrentDateTime := TChronoKit.GetNow;      // Returns current date and time
-  TodayAtMidnight := TChronoKit.GetToday;    // Returns today's date at midnight
-  
-  // Format dates using custom format strings
-  // Format: yyyy=year, mm=month, dd=day, hh=hour, nn=minute, ss=second
-  FormattedDate := TChronoKit.FormatDateTime(CurrentDateTime, 'yyyy-mm-dd hh:nn:ss');
-  WriteLn('Current time (custom format): ', FormattedDate);
-  WriteLn('Today at midnight (default format): ', TChronoKit.FormatDateTime(TodayAtMidnight, 'yyyy-mm-dd hh:nn:ss'));
-  
-  // Parse dates from strings using custom format patterns
-  ParsedDate := TChronoKit.ParseDateTime('2024-03-15 14:30:00', 'yyyy-mm-dd hh:nn:ss');
-  WriteLn('Parsed from string "2024-03-15 14:30:00": ', TChronoKit.FormatDateTime(ParsedDate, 'yyyy-mm-dd hh:nn:ss'));
-  
   WriteLn;
-  WriteLn('Explicit date formats and quarter start:');
-  WriteLn('  YYYY-MM-DD: ', TChronoKit.FormatDateTime(
-    TChronoKit.ParseDateTime('2024-03-15', 'yyyy-mm-dd'), 'yyyy-mm-dd'));
-  WriteLn('  MM-DD-YYYY: ', TChronoKit.FormatDateTime(
-    TChronoKit.ParseDateTime('03-15-2024', 'mm-dd-yyyy'), 'yyyy-mm-dd'));
-  WriteLn('  DD-MM-YYYY: ', TChronoKit.FormatDateTime(
-    TChronoKit.ParseDateTime('15-03-2024', 'dd-mm-yyyy'), 'yyyy-mm-dd'));
-  WriteLn('  2024 Q1: ', TChronoKit.FormatDateTime(
-    TChronoKit.StartOfQuarter(2024, 1), 'yyyy-mm-dd'));
+  WriteLn(ATitle);
+  WriteLn(StringOfChar('-', Length(ATitle)));
 end;
 
-procedure DemonstrateComponentAccess;
-var
-  CurrentDateTime: TDateTime;
+procedure Show(const ALabel, AValue: string);
 begin
-  WriteLn('=== Component Access ===');
-  CurrentDateTime := TChronoKit.GetNow;
-  
-  WriteLn('Current date/time: ', TChronoKit.FormatDateTime(CurrentDateTime, 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn;
-  
-  // Extract basic date/time components
-  WriteLn('Basic components:');
-  WriteLn('  Year: ', TChronoKit.GetYear(CurrentDateTime));           // 4-digit year
-  WriteLn('  Month: ', TChronoKit.GetMonth(CurrentDateTime));         // 1-12
-  WriteLn('  Day: ', TChronoKit.GetDay(CurrentDateTime));            // 1-31
-  WriteLn('  Hour: ', TChronoKit.GetHour(CurrentDateTime));          // 0-23
-  WriteLn('  Minute: ', TChronoKit.GetMinute(CurrentDateTime));      // 0-59
-  WriteLn('  Second: ', TChronoKit.GetSecond(CurrentDateTime));      // 0-59
-  WriteLn('  Millisecond: ', TChronoKit.GetMillisecond(CurrentDateTime)); // 0-999
-  WriteLn;
-  
-  // Get additional calendar components
-  WriteLn('Calendar components:');
-  WriteLn('  Day of Week: ', TChronoKit.GetDayOfWeek(CurrentDateTime), ' (1=Sunday, 7=Saturday)');
-  WriteLn('  Day of Year: ', TChronoKit.GetDayOfYear(CurrentDateTime), ' (1-366)');
-  WriteLn('  Quarter: ', TChronoKit.GetQuarter(CurrentDateTime), ' (1-4)');
-  WriteLn('  Semester: ', TChronoKit.GetSemester(CurrentDateTime), ' (1-2)');
-  WriteLn;
-  
-  // Get ISO calendar components (international standard)
-  WriteLn('ISO standard components:');
-  WriteLn('  ISO Year: ', TChronoKit.GetISOYear(CurrentDateTime), ' (ISO week-numbering year)');
-  WriteLn('  ISO Week: ', TChronoKit.GetISOWeek(CurrentDateTime), ' (1-53)');
-  WriteLn;
-  
-  WriteLn('Use a domain-specific calendar when ISO week rules are not intended.');
+  WriteLn('  ', ALabel, StringOfChar(' ', 25 - Length(ALabel)), AValue);
 end;
 
-procedure DemonstrateComponentModification;
-var
-  OriginalDateTime, ModifiedDateTime: TDateTime;
+procedure ShowClock(const ALabel: string; AValue: TDateTime);
 begin
-  WriteLn('=== Component Modification ===');
-  OriginalDateTime := TChronoKit.GetNow;
-  WriteLn('Original: ', TChronoKit.FormatDateTime(OriginalDateTime, 'yyyy-mm-dd hh:nn:ss'));
-  
-  // Modify individual components while preserving others
-  // Start with the original and apply changes step by step
-  ModifiedDateTime := OriginalDateTime;
-  ModifiedDateTime := TChronoKit.SetYear(ModifiedDateTime, 2025);           // Set year to 2025
-  ModifiedDateTime := TChronoKit.SetMonth(ModifiedDateTime, 6);             // Set month to June
-  ModifiedDateTime := TChronoKit.SetDay(ModifiedDateTime, 15);             // Set day to 15th
-  ModifiedDateTime := TChronoKit.SetHour(ModifiedDateTime, 14);            // Set hour to 14 (2 PM)
-  ModifiedDateTime := TChronoKit.SetMinute(ModifiedDateTime, 30);          // Set minute to 30
-  ModifiedDateTime := TChronoKit.SetSecond(ModifiedDateTime, 45);          // Set second to 45
-  ModifiedDateTime := TChronoKit.SetMilliSecond(ModifiedDateTime, 500);    // Set millisecond to 500
-  
-  WriteLn('Modified: ', TChronoKit.FormatDateTime(ModifiedDateTime, 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn('Target:   2025-06-15 14:30:45 (for comparison)');
+  Show(ALabel, TChronoKit.FormatDateTime(AValue, ClockFormat));
 end;
 
-procedure DemonstrateDateArithmetic;
+procedure ShowCalendar(AStart: TDateTime);
 var
-  StartDateTime, ResultDateTime: TDateTime;
+  Changed: TDateTime;
 begin
-  WriteLn('=== Date Arithmetic ===');
-  StartDateTime := TChronoKit.GetNow;
-  WriteLn('Starting date: ', TChronoKit.FormatDateTime(StartDateTime, 'yyyy-mm-dd hh:nn:ss'));
-  
-  // Demonstrate various ways to add/subtract time units
-  // Chain multiple operations to show cumulative effect
-  ResultDateTime := StartDateTime;
-  ResultDateTime := TChronoKit.AddYears(ResultDateTime, 1);        // Add 1 year
-  ResultDateTime := TChronoKit.AddMonths(ResultDateTime, -2);      // Subtract 2 months  
-  ResultDateTime := TChronoKit.AddDays(ResultDateTime, 7);         // Add 7 days
-  ResultDateTime := TChronoKit.AddHours(ResultDateTime, 12);       // Add 12 hours
-  ResultDateTime := TChronoKit.AddMinutes(ResultDateTime, 30);     // Add 30 minutes
-  ResultDateTime := TChronoKit.AddSeconds(ResultDateTime, -15);    // Subtract 15 seconds
-  
-  WriteLn('After +1yr -2mo +7d +12h +30m -15s: ', TChronoKit.FormatDateTime(ResultDateTime, 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn;
-  
-  // Business day calculations (skipping weekends)
-  WriteLn('Business day operations:');
-  WriteLn('  Next business day: ', TChronoKit.FormatDateTime(TChronoKit.NextBusinessDay(StartDateTime), 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn('  Previous business day: ', TChronoKit.FormatDateTime(TChronoKit.PreviousBusinessDay(StartDateTime), 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn('  5 business days later: ', TChronoKit.FormatDateTime(TChronoKit.AddBusinessDays(StartDateTime, 5), 'yyyy-mm-dd hh:nn:ss'));
+  Section('01  Read and change a date');
+  ShowClock('Parsed input', AStart);
+  Show('Calendar date', Format('%.4d-%.2d-%.2d', [TChronoKit.GetYear(AStart),
+    TChronoKit.GetMonth(AStart), TChronoKit.GetDay(AStart)]));
+  Show('ISO week', Format('%.4d-W%.2d', [TChronoKit.GetISOYear(AStart),
+    TChronoKit.GetISOWeek(AStart)]));
+  Show('Quarter', IntToStr(TChronoKit.GetQuarter(AStart)));
+  Show('Day of year', IntToStr(TChronoKit.GetDayOfYear(AStart)));
+
+  Changed := TChronoKit.SetMonth(AStart, 2);
+  ShowClock('Set month to February', Changed);
+  ShowClock('Set hour to 09', TChronoKit.SetHour(Changed, 9));
+  ShowClock('Original input', AStart);
 end;
 
-procedure DemonstratePeriodOperations;
+procedure ShowDeadline(AStart: TDateTime);
 var
-  StartDateTime: TDateTime;
-  Period: TCalendarPeriod;
-  Duration, Difference: TDuration;
-  Future: TDateTime;
+  Calendar: TBusinessCalendar;
+  Holiday, Due: TDateTime;
 begin
-  WriteLn('=== Period Operations ===');
-  StartDateTime := TChronoKit.GetNow;
-  WriteLn('Starting date: ', TChronoKit.FormatDateTime(StartDateTime,
-    'yyyy-mm-dd hh:nn:ss'));
-  WriteLn;
-
-  Period := TChronoKit.CreateCalendarPeriod(1, 2, 3);
-  Duration := TChronoKit.DurationFromParts(1);
-
-  WriteLn('Period operations:');
-  Future := TChronoKit.AddPeriod(StartDateTime, Period);
-  WriteLn('  After adding period (1y 2m 3d): ',
-    TChronoKit.FormatDateTime(Future, 'yyyy-mm-dd hh:nn:ss'));
-  Future := TChronoKit.SubtractDuration(Future, Duration);
-  WriteLn('  After subtracting exact duration (1d): ',
-    TChronoKit.FormatDateTime(Future, 'yyyy-mm-dd hh:nn:ss'));
-
-  Difference := TChronoKit.DurationBetween(StartDateTime, Future);
-  WriteLn('  Exact elapsed milliseconds: ', Difference.Milliseconds);
+  Section('02  Schedule a deadline');
+  Holiday := EncodeDate(2024, 2, 1);
+  Calendar := TChronoKit.CreateBusinessCalendar([Holiday]);
+  Due := TChronoKit.AddBusinessDays(AStart, 5, Calendar);
+  Show('Holiday', TChronoKit.FormatDateTime(Holiday, DateFormat));
+  ShowClock('Next working day', TChronoKit.NextBusinessDay(AStart, Calendar));
+  ShowClock('Five calendar days', TChronoKit.AddDays(AStart, 5));
+  ShowClock('Five working days', Due);
+  Show('Including both dates', IntToStr(
+    TChronoKit.BusinessDaysBetween(AStart, Due, Calendar)) + ' working days');
 end;
 
-procedure DemonstrateIntervalOperations;
+procedure ShowElapsedTime(AStart: TDateTime);
 var
-  StartDateTime, LaterDateTime: TDateTime;
-  Range1, Range2: TDateTimeRange;
+  Renewal, Reminder: TDateTime;
+  OneMonth: TCalendarPeriod;
+  Notice: TDuration;
 begin
-  WriteLn('=== Interval Operations ===');
-  StartDateTime := TChronoKit.GetNow;
-  LaterDateTime := TChronoKit.AddDays(StartDateTime, 5);
-  
-  WriteLn('Base dates:');
-  WriteLn('  Start: ', TChronoKit.FormatDateTime(StartDateTime, 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn('  Later: ', TChronoKit.FormatDateTime(LaterDateTime, 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn;
-  
-  Range1 := TChronoKit.CreateRange(StartDateTime, LaterDateTime);
-  Range2 := TChronoKit.CreateRange(
-    TChronoKit.AddDays(StartDateTime, 3),
-    TChronoKit.AddDays(StartDateTime, 8));
-  
-  WriteLn('Half-open range definitions:');
-  WriteLn('  Range1: 5-day span from start date');
-  WriteLn('  Range2: 5-day span starting 3 days from start date');
-  WriteLn;
-  
-  WriteLn('Range checks:');
-  WriteLn('  Start date is within range1: ',
-    TChronoKit.RangeContains(Range1, StartDateTime));
-  WriteLn('  Ranges overlap: ', TChronoKit.RangesOverlap(Range1, Range2));
-  WriteLn('  Ranges touch: ', TChronoKit.RangesTouch(Range1, Range2));
+  Section('03  Compare a calendar month with elapsed time');
+  OneMonth := TChronoKit.CreateCalendarPeriod(0, 1);
+  Notice := TChronoKit.DurationFromParts(0, 0, 90);
+  Renewal := TChronoKit.AddPeriod(AStart, OneMonth);
+  Reminder := TChronoKit.SubtractDuration(Renewal, Notice);
+  ShowClock('Renewal in one month', Renewal);
+  ShowClock('90 minutes earlier', Reminder);
+  Show('Elapsed since start', IntToStr(
+    TChronoKit.DurationBetween(AStart, Renewal).Milliseconds div MSecsPerDay)
+    + ' days');
 end;
 
-procedure DemonstratePeriodBoundaries;
+procedure ShowBookings(AStart: TDateTime);
 var
-  CurrentDateTime, StartDate, EndDate: TDateTime;
+  First, Second: TDateTimeRange;
+  Handover: TDateTime;
 begin
-  WriteLn('=== Period Boundaries ===');
-  CurrentDateTime := TChronoKit.GetNow;
-  WriteLn('Current date/time: ', TChronoKit.FormatDateTime(CurrentDateTime, 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn;
-  
-  // Get start of various time periods
-  WriteLn('Start of periods:');
-  StartDate := TChronoKit.StartOfYear(CurrentDateTime);        // First moment of the year
-  WriteLn('  Start of year: ', TChronoKit.FormatDateTime(StartDate, 'yyyy-mm-dd hh:nn:ss'));
-  
-  StartDate := TChronoKit.StartOfMonth(CurrentDateTime);       // First moment of the month
-  WriteLn('  Start of month: ', TChronoKit.FormatDateTime(StartDate, 'yyyy-mm-dd hh:nn:ss'));
-  
-  StartDate := TChronoKit.StartOfWeek(CurrentDateTime);        // First moment of the week (Sunday)
-  WriteLn('  Start of week: ', TChronoKit.FormatDateTime(StartDate, 'yyyy-mm-dd hh:nn:ss'));
-  
-  StartDate := TChronoKit.StartOfDay(CurrentDateTime);         // Midnight (00:00:00)
-  WriteLn('  Start of day: ', TChronoKit.FormatDateTime(StartDate, 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn;
-  
-  // Get end of various time periods
-  WriteLn('End of periods:');
-  EndDate := TChronoKit.EndOfYear(CurrentDateTime);           // Last moment of the year
-  WriteLn('  End of year: ', TChronoKit.FormatDateTime(EndDate, 'yyyy-mm-dd hh:nn:ss'));
-  
-  EndDate := TChronoKit.EndOfMonth(CurrentDateTime);          // Last moment of the month
-  WriteLn('  End of month: ', TChronoKit.FormatDateTime(EndDate, 'yyyy-mm-dd hh:nn:ss'));
-  
-  EndDate := TChronoKit.EndOfWeek(CurrentDateTime);           // Last moment of the week (Saturday)
-  WriteLn('  End of week: ', TChronoKit.FormatDateTime(EndDate, 'yyyy-mm-dd hh:nn:ss'));
-  
-  EndDate := TChronoKit.EndOfDay(CurrentDateTime);            // Last moment of day (23:59:59.999)
-  WriteLn('  End of day: ', TChronoKit.FormatDateTime(EndDate, 'yyyy-mm-dd hh:nn:ss'));
+  Section('04  Hand over a meeting room');
+  Handover := TChronoKit.AddHours(AStart, 1);
+  First := TChronoKit.CreateRange(AStart, Handover);
+  Second := TChronoKit.CreateRange(Handover, TChronoKit.AddMinutes(Handover, 30));
+  ShowClock('First booking starts', AStart);
+  ShowClock('Second booking starts', Handover);
+  Show('First includes handover', BoolToStr(
+    TChronoKit.RangeContains(First, Handover), 'yes', 'no'));
+  Show('Bookings touch', BoolToStr(TChronoKit.RangesTouch(First, Second), 'yes', 'no'));
+  Show('Bookings overlap', BoolToStr(TChronoKit.RangesOverlap(First, Second), 'yes', 'no'));
 end;
 
-procedure DemonstrateTimezoneOperations;
+procedure ShowBoundaries(AStart: TDateTime);
 var
-  CurrentDateTime: TDateTime;
-  TZInfo: TTimeZoneInfo;     // Contains timezone details (name, offset, DST status)
-  SystemTZ: string;
-  TZNames: TStringArray;
-  UTC, Local: TDateTime;
-  I: Integer;
+  DecimalYear: Double;
+  Restored: TDateTime;
 begin
-  WriteLn('=== Timezone Operations ===');
-  CurrentDateTime := TChronoKit.GetNow;
-  WriteLn('Current local time: ', TChronoKit.FormatDateTime(CurrentDateTime, 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn;
-  
-  // Get detailed timezone information
-  TZInfo := TChronoKit.GetSystemTimeZoneInfo(CurrentDateTime);
-  WriteLn('Current timezone details:');
-  WriteLn('  Name: ', TZInfo.Name);
-  WriteLn('  Offset from UTC: ', TZInfo.Offset, ' minutes');    // Minutes from UTC
-  WriteLn('  Is Daylight Saving: ', TZInfo.IsDST);              // Daylight Saving Time status
-  WriteLn;
-  
-  // Get system timezone name
-  SystemTZ := TChronoKit.GetSystemTimeZone;
-  WriteLn('System timezone: ', SystemTZ);
-  WriteLn;
-  
-  // List all available timezone names
-  TZNames := TChronoKit.GetTimeZoneNames;
-  WriteLn('Available timezones (', Length(TZNames), ' total):');
-  for I := Low(TZNames) to High(TZNames) do
-    WriteLn('  ', TZNames[I]);
-  WriteLn;
-  
-  // Convert between timezones
-  WriteLn('Timezone conversions:');
-  UTC := TChronoKit.SystemLocalToTimeZone(CurrentDateTime, 'UTC');
-  WriteLn('  UTC time: ', TChronoKit.FormatDateTime(UTC, 'yyyy-mm-dd hh:nn:ss'));
-  
-  Local := TChronoKit.TimeZoneToSystemLocal(UTC, 'UTC');
-  WriteLn('  Back to local: ', TChronoKit.FormatDateTime(Local, 'yyyy-mm-dd hh:nn:ss'));
+  Section('05  Find reporting boundaries');
+  ShowClock('Start of week', TChronoKit.StartOfWeek(AStart));
+  ShowClock('End of month', TChronoKit.EndOfMonth(AStart));
+  ShowClock('End of quarter', TChronoKit.EndOfQuarter(AStart));
+  ShowClock('Hour floor', TChronoKit.FloorDate(AStart, duHour));
+  ShowClock('Nearest hour', TChronoKit.RoundDate(AStart, duHour));
+  ShowClock('Hour ceiling', TChronoKit.CeilingDate(AStart, duHour));
+
+  DecimalYear := TChronoKit.DateTimeToDecimalYear(AStart);
+  Restored := TChronoKit.DecimalYearToDateTime(DecimalYear);
+  Show('Decimal year', FloatToStrF(DecimalYear, ffFixed, 16, 10));
+  Show('Round-trip difference', IntToStr(
+    TChronoKit.DurationBetween(AStart, Restored).Milliseconds) + ' ms');
 end;
 
-procedure DemonstrateDateComparisons;
+procedure ShowTimeZones;
 var
-  Date1, Date2: TDateTime;
+  LocalClock, UTCClock: TDateTime;
+  Info: TTimeZoneInfo;
+  Names: TStringArray;
+  Name, Sign: string;
 begin
-  WriteLn('=== Date Comparisons ===');
-  Date1 := TChronoKit.GetNow;
-  Date2 := TChronoKit.AddDays(Date1, 1);  // One day later
-  
-  WriteLn('Comparing dates:');
-  WriteLn('  Date1: ', TChronoKit.FormatDateTime(Date1, 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn('  Date2: ', TChronoKit.FormatDateTime(Date2, 'yyyy-mm-dd hh:nn:ss'), ' (+1 day)');
-  WriteLn;
-  
-  // Compare dates in various ways
-  WriteLn('Comparison results:');
-  WriteLn('  Date1 is before Date2: ',
-    TChronoKit.IsBefore(Date1, Date2));            // True if Date1 < Date2
-  WriteLn('  Date2 is after Date1: ',
-    TChronoKit.IsAfter(Date2, Date1));             // True if Date2 > Date1
-  WriteLn('  Same calendar day: ',
-    TChronoKit.IsSameDay(Date1, Date2));           // True if same calendar day
-  WriteLn('  Same calendar month: ',
-    TChronoKit.IsSameMonth(Date1, Date2));         // True if same calendar month
-  WriteLn('  Same calendar year: ',
-    TChronoKit.IsSameYear(Date1, Date2));          // True if same calendar year
-  WriteLn;
-  
-  // Check time of day
-  WriteLn('Time of day checks for Date1:');
-  WriteLn('  Is AM (before noon): ', TChronoKit.IsAM(Date1)); // Before noon
-  WriteLn('  Is PM (after noon): ', TChronoKit.IsPM(Date1)); // After noon
+  Section('06  Read the system clock');
+  LocalClock := TChronoKit.GetNow;
+  ShowClock('Local time', LocalClock);
+  Info := TChronoKit.GetSystemTimeZoneInfo(LocalClock);
+  if Info.Offset < 0 then
+    Sign := '-'
+  else
+    Sign := '+';
+  Show('System zone', Info.Name);
+  Show('UTC offset', Format('%s%.2d:%.2d',
+    [Sign, Abs(Info.Offset) div 60, Abs(Info.Offset) mod 60]));
+  Show('Daylight saving', BoolToStr(Info.IsDST, 'yes', 'no'));
+  UTCClock := TChronoKit.SystemLocalToTimeZone(LocalClock, 'UTC');
+  ShowClock('UTC', UTCClock);
+  ShowClock('Back to local', TChronoKit.TimeZoneToSystemLocal(UTCClock, 'UTC'));
+
+  if ParamStr(1) = '--zones' then
+  begin
+    Names := TChronoKit.GetTimeZoneNames;
+    Section('Available timezones (' + IntToStr(Length(Names)) + ')');
+    for Name in Names do
+      WriteLn('  ', Name);
+  end
+  else
+    WriteLn('  Run with --zones to list all timezone names.');
 end;
 
-procedure DemonstrateDateRounding;
 var
-  OriginalDateTime, RoundedDateTime: TDateTime;
-begin
-  WriteLn('=== Date Rounding ===');
-  OriginalDateTime := TChronoKit.GetNow;
-  WriteLn('Original: ', TChronoKit.FormatDateTime(OriginalDateTime, 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn;
-  
-  // Round to nearest time unit
-  WriteLn('Rounding to nearest unit:');
-  RoundedDateTime := TChronoKit.RoundDate(OriginalDateTime, TDateUnit.duHour);    // Round to nearest hour
-  WriteLn('  To nearest hour: ', TChronoKit.FormatDateTime(RoundedDateTime, 'yyyy-mm-dd hh:nn:ss'));
-  
-  RoundedDateTime := TChronoKit.RoundDate(OriginalDateTime, TDateUnit.duDay);     // Round to nearest day
-  WriteLn('  To nearest day: ', TChronoKit.FormatDateTime(RoundedDateTime, 'yyyy-mm-dd hh:nn:ss'));
-  
-  RoundedDateTime := TChronoKit.RoundDate(OriginalDateTime, TDateUnit.duMonth);   // Round to nearest month
-  WriteLn('  To nearest month: ', TChronoKit.FormatDateTime(RoundedDateTime, 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn;
-  
-  // Floor (round down) to time unit
-  WriteLn('Floor operations (round down):');
-  RoundedDateTime := TChronoKit.FloorDate(OriginalDateTime, TDateUnit.duHour);    // Beginning of current hour
-  WriteLn('  Floor to hour: ', TChronoKit.FormatDateTime(RoundedDateTime, 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn;
-  
-  // Ceiling (round up) to time unit
-  WriteLn('Ceiling operations (round up):');
-  RoundedDateTime := TChronoKit.CeilingDate(OriginalDateTime, TDateUnit.duHour);  // Beginning of next hour
-  WriteLn('  Ceiling to hour: ', TChronoKit.FormatDateTime(RoundedDateTime, 'yyyy-mm-dd hh:nn:ss'));
-end;
-
-procedure DemonstrateSpecialOperations;
-var
-  CurrentDateTime, PrevMonth, NextMonth: TDateTime;
-  DecimalDate: Double;
-  DateFromDecimal: TDateTime;
-begin
-  WriteLn('=== Special Operations ===');
-  CurrentDateTime := TChronoKit.GetNow;
-  WriteLn('Current date: ', TChronoKit.FormatDateTime(CurrentDateTime, 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn;
-  
-  // Month boundary operations with clearer explanations
-  PrevMonth := TChronoKit.AddMonths(CurrentDateTime, -1);
-  WriteLn('Month boundary operations:');
-  WriteLn('  One month earlier: ', TChronoKit.FormatDateTime(PrevMonth, 'yyyy-mm-dd hh:nn:ss'));
-  
-  NextMonth := TChronoKit.AddMonths(CurrentDateTime, 1);
-  WriteLn('  One month later: ', TChronoKit.FormatDateTime(NextMonth, 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn;
-  
-  // Convert between decimal years and dates
-  WriteLn('Decimal date conversion:');
-  DecimalDate := TChronoKit.DateTimeToDecimalYear(CurrentDateTime);
-  WriteLn('  Date as decimal year: ', DecimalDate:0:4, ' (represents progress through the year)');
-  
-  DateFromDecimal := TChronoKit.DecimalYearToDateTime(DecimalDate);
-  WriteLn('  Back from decimal: ', TChronoKit.FormatDateTime(DateFromDecimal, 'yyyy-mm-dd hh:nn:ss'));
-  WriteLn('  Round-trip precision: within one millisecond');
-end;
-
+  Start: TDateTime;
 begin
   try
-    // Run all demonstrations
-    DemonstrateBasicOperations;
-    WriteLn;
-    DemonstrateComponentAccess;
-    WriteLn;
-    DemonstrateComponentModification;
-    WriteLn;
-    DemonstrateDateArithmetic;
-    WriteLn;
-    DemonstratePeriodOperations;
-    WriteLn;
-    DemonstrateIntervalOperations;
-    WriteLn;
-    DemonstratePeriodBoundaries;
-    WriteLn;
-    DemonstrateTimezoneOperations;
-    WriteLn;
-    DemonstrateDateComparisons;
-    WriteLn;
-    DemonstrateDateRounding;
-    WriteLn;
-    DemonstrateSpecialOperations;
-    
-    WriteLn;
-    WriteLn('Demonstration complete.');
+    WriteLn('ChronoKit-FP  /  Dates and times in Free Pascal');
+    Start := TChronoKit.ParseDateTime('2024-01-31 14:35:00.125', ClockFormat);
+    ShowCalendar(Start);
+    ShowDeadline(Start);
+    ShowElapsedTime(Start);
+    ShowBookings(Start);
+    ShowBoundaries(Start);
+    ShowTimeZones;
   except
     on E: Exception do
     begin
-      WriteLn('Error: ', E.Message);
+      WriteLn(StdErr, E.ClassName, '  ', E.Message);
+      ExitCode := 1;
     end;
   end;
-end. 
+end.

@@ -15,7 +15,7 @@ TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 
-from build_docs import build_site  # noqa: E402
+from build_docs import build_site, render_inline  # noqa: E402
 
 
 class BuildDocsTests(unittest.TestCase):
@@ -112,6 +112,29 @@ class BuildDocsTests(unittest.TestCase):
             self.assertIn("ChronoKitSearchIndex", (output / "assets" / "site.js").read_text(encoding="utf-8"))
             self.assertEqual("Getting Started", json.loads((output / "search-index.json").read_text(encoding="utf-8"))[1]["section"])
             self.assertIn("ChronoKit-FP documentation", landing)
+
+    def test_inline_pascal_is_escaped_once_and_keeps_literal_operators(self) -> None:
+        rendered = render_inline("`'a' < 'b' * 2 * 3`", str)
+        self.assertEqual("<code>&#x27;a&#x27; &lt; &#x27;b&#x27; * 2 * 3</code>", rendered)
+
+    def test_method_index_uses_rendered_heading_ids(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source, output, site_root = self.write_fixture(Path(directory))
+            layout = source / "layout.json"
+            config = json.loads(layout.read_text(encoding="utf-8"))
+            config["required_pages"].append("API-Reference.md")
+            config["hidden_pages"] = ["API-Reference.md"]
+            layout.write_text(json.dumps(config), encoding="utf-8")
+            (source / "API-Reference.md").write_text(
+                "# API\n\n## Dates\n\n### AddDays\n\n## Ranges\n\n### RangeGap\n", encoding="utf-8"
+            )
+            build_site(source, output, site_root, source / "versions.json")
+            index = json.loads((output / "search-index.json").read_text(encoding="utf-8"))
+            api = next(page for page in index if page["url"] == "API-Reference.html")
+            self.assertEqual({"AddDays": "adddays", "RangeGap": "rangegap"}, api["methods"])
+            page = (output / api["url"]).read_text(encoding="utf-8")
+            for anchor in api["methods"].values():
+                self.assertIn(f'id="{anchor}"', page)
 
     def test_rejects_a_broken_internal_link(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

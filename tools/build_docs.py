@@ -419,14 +419,19 @@ def render_inline(text: str, resolve_link, resolve_image=None) -> str:
     def render_image(match: re.Match[str]) -> str:
         alt, target = match.groups()
         src = resolve_image(target) if resolve_image else target
-        return stash(
-            f'<img class="doc-image" src="{html.escape(src, quote=True)}" '
+        escaped_src = html.escape(src, quote=True)
+        image = (
+            f'<img class="doc-image" src="{escaped_src}" '
             f'alt="{html.escape(plain_markdown(alt), quote=True)}" loading="lazy">'
         )
+        if not is_external(src):
+            image = f'<a class="image-link" href="{escaped_src}">{image}</a>'
+        return stash(image)
     rendered = html.escape(
         IMAGE_PATTERN.sub(render_image, LINK_PATTERN.sub(render_link, text))
     )
-    rendered = re.sub(r"`([^`]+)`", lambda match: f"<code>{html.escape(match.group(1))}</code>", rendered)
+    # The surrounding text is already escaped. Protect code from emphasis parsing.
+    rendered = re.sub(r"`([^`]+)`", lambda match: stash(f"<code>{match.group(1)}</code>"), rendered)
     rendered = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", rendered)
     rendered = re.sub(r"(?<!\*)\*([^*]+)\*", r"<em>\1</em>", rendered)
     for index, token in enumerate(tokens):
@@ -455,7 +460,8 @@ def markdown_to_html(markdown: str, resolve_link, resolve_image=None) -> Rendere
     def flush_paragraph() -> None:
         if paragraph:
             raw = " ".join(paragraph)
-            chunks.append(f"<p>{render_inline(raw, resolve_link, resolve_image)}</p>")
+            style = ' class="declaration"' if raw.startswith(("`class function ", "`class procedure ")) else ""
+            chunks.append(f"<p{style}>{render_inline(raw, resolve_link, resolve_image)}</p>")
             search_text.append(plain_markdown(raw))
             paragraph.clear()
     while index < len(lines):
@@ -595,7 +601,12 @@ def page_shell(title: str, rendered: RenderedDocument, config: SiteConfig, layou
     home = relative == "index.md"; body = remove_first_heading(rendered.body) if home else rendered.body
     if home:
         body = homepage_content(layout, page, output) + body
-    navigation, toc = render_navigation(layout, relative, page, output, config), ("" if home else render_toc(rendered.headings))
+    navigation = render_navigation(layout, relative, page, output, config)
+    toc_headings = rendered.headings
+    if relative == "API-Reference.md":
+        # Keep the sidebar short. Individual methods are searchable by name.
+        toc_headings = tuple(h for h in toc_headings if h[0] == 2)
+    toc = "" if home else render_toc(toc_headings)
     breadcrumbs, pagination = ("" if home else render_breadcrumbs(current, page, output)), render_page_navigation(layout.pages, current, page, output)
     root = relative_url(page.parent, output / "index.html")
     options = []
@@ -701,7 +712,16 @@ def build_site(source: Path, output: Path, site_root: Path, versions_path: Path,
         title = next((text for level, text, _identifier in rendered.headings if level == 1), fallback.title)
         page.write_text(page_shell(title, rendered, config, layout, by_path.get(relative_path), page, output, relative_path), encoding="utf-8")
         item = by_path.get(relative_path)
-        search_entries.append({"title": title, "section": item.section if item else "Documentation", "headings": [text for level, text, _identifier in rendered.headings if level >= 2], "url": relative.with_suffix(".html").as_posix(), "text": rendered.text})
+        entry = {
+            "title": title,
+            "section": item.section if item else "Documentation",
+            "headings": [text for level, text, _ in rendered.headings if level >= 2],
+            "url": relative.with_suffix(".html").as_posix(),
+            "text": rendered.text,
+        }
+        if relative_path == "API-Reference.md":
+            entry["methods"] = {text: anchor for level, text, anchor in rendered.headings if level == 3}
+        search_entries.append(entry)
     if not (source / "index.md").is_file():
         write_legacy_index(source, output, layout, config)
     search_json = json.dumps(search_entries, ensure_ascii=False, separators=(",", ":"))

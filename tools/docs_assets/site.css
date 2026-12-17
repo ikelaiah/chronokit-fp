@@ -278,8 +278,13 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
 .doc-content { min-width: 0; padding: clamp(2rem, 4vw, 4rem) clamp(1.25rem, 4vw, 4.25rem) 4rem; background: var(--surface); }
 .doc-content:focus { outline: none; }
-.doc-prose { max-width: 78rem; }
+.doc-prose { max-width: 78rem; overflow-wrap: anywhere; }
+.doc-prose h3:target { color: var(--accent); }
+.doc-prose .declaration { margin: 0.5rem 0; }
+.declaration code { display: block; padding: 0.75rem 1rem; border-left: 3px solid var(--accent); color: var(--heading); }
+.doc-prose h3 > span { min-width: 0; }
 .doc-prose > p, .doc-prose > ul, .doc-prose > ol, .doc-prose > blockquote, .doc-prose > .admonition { max-width: var(--reading-width); }
+.image-link { display: block; cursor: zoom-in; }
 .doc-image { display: block; width: min(100%, 52rem); height: auto; margin: 1.4rem 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-muted); }
 
 .breadcrumbs { margin: 0 0 1.4rem; }
@@ -317,7 +322,7 @@ th, td { padding: 0.7rem 0.8rem; border-bottom: 1px solid var(--border); text-al
 th { background: var(--surface-strong); color: var(--heading); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
 tbody tr:nth-child(even) { background: var(--surface-muted); }
 tbody tr:last-child td { border-bottom: 0; }
-td code { white-space: nowrap; }
+td code { overflow-wrap: anywhere; }
 
 blockquote, .admonition { margin: 1.4rem 0; padding: 0.85rem 1rem; border-left: 4px solid var(--accent); background: var(--surface-muted); }
 blockquote { color: var(--text-muted); }
@@ -342,17 +347,18 @@ blockquote p, .admonition p { margin: 0; }
 .site-footer a { color: var(--text-muted); }
 .current-release { color: var(--accent); font-weight: 700; }
 
-.home-hero { max-width: 48rem; padding: clamp(0.5rem, 3vw, 2rem) 0 2.5rem; }
+.home-hero { max-width: 48rem; padding: 0.5rem 0 0; }
 .eyebrow, .home-card > span { color: var(--accent); font-size: 0.73rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
 .home-hero > p:not(.eyebrow) { max-width: 44rem; color: var(--text-muted); font-size: 1.14rem; }
 .hero-actions { display: flex; margin-top: 1.5rem; flex-wrap: wrap; gap: 0.65rem; }
-.button-link { padding: 0.55rem 0.75rem; border: 1px solid var(--accent); border-radius: 0.35rem; background: var(--accent); color: #fff; font-size: 0.88rem; font-weight: 700; text-decoration: none; }
-.button-link:hover { border-color: var(--accent-hover); background: var(--accent-hover); color: #fff; }
+.button-link { padding: 0.55rem 0.75rem; border: 1px solid var(--accent); border-radius: 0.35rem; background: var(--accent); color: var(--surface); font-size: 0.88rem; font-weight: 700; text-decoration: none; }
+.button-link:hover { border-color: var(--accent-hover); background: var(--accent-hover); color: var(--surface); }
 .home-grid { display: grid; max-width: 72rem; margin: 0 0 2.5rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem; }
 .home-card { display: block; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); text-decoration: none; }
 .home-card:hover { border-color: var(--accent); background: var(--surface-muted); color: var(--text); }
 .home-card strong { display: block; margin-top: 0.3rem; color: var(--heading); font-size: 1rem; }
 .home-card p { margin: 0.35rem 0 0; color: var(--text-muted); font-size: 0.86rem; }
+.homepage .code-block { max-width: var(--reading-width); }
 .homepage > h2 { margin-top: 2.5rem; }
 
 .external-link::after { margin-left: 0.18em; font-size: 0.72em; content: "↗"; }
@@ -364,7 +370,7 @@ blockquote p, .admonition p { margin: 0; }
 }
 
 @media (max-width: 58rem) {
-  :root { --header-height: auto; }
+  :root { --header-height: 0rem; }
   .site-header { position: relative; }
   .topbar { min-height: auto; padding: 0.75rem 1rem; flex-wrap: wrap; }
   .search-box { flex-basis: calc(100% - 3.5rem); max-width: none; order: 3; }
@@ -382,13 +388,18 @@ blockquote p, .admonition p { margin: 0; }
 
 @media (max-width: 34rem) {
   .brand { font-size: 0.92rem; }
-  .header-actions select { max-width: 6.7rem; }
+  .header-actions select { max-width: 8rem; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 0.85rem; }
   .search-box { flex-basis: 100%; }
   .header-actions { margin-left: auto; }
   h1 { font-size: 2.15rem; }
   table { min-width: 32rem; }
   .page-navigation { grid-template-columns: 1fr; }
   .page-navigation a + a { padding-left: 0; text-align: left; }
+}
+
+@media (max-width: 23rem) {
+  .brand-mark { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

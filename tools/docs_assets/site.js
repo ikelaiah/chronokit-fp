@@ -7,6 +7,12 @@
   const themeToggle = document.querySelector("#theme-toggle");
   const versionSelect = document.querySelector("#version-select");
   const items = Array.isArray(globalThis.ChronoKitSearchIndex) ? globalThis.ChronoKitSearchIndex : [];
+  const searchable = items.flatMap((page) => [
+    page,
+    ...Object.entries(page.methods || {}).map(([name, anchor]) => ({
+      title: name, section: "TChronoKit", url: page.url + "#" + anchor,
+    })),
+  ]);
   const colorPreference = window.matchMedia("(prefers-color-scheme: dark)");
 
   function storedTheme() {
@@ -69,6 +75,7 @@
 
   function score(item, query) {
     const title = String(item.title || "").toLowerCase();
+    if (title === query || "tchronokit." + title === query) return 4;
     const headings = Array.isArray(item.headings) ? item.headings.join(" ").toLowerCase() : "";
     const body = String(item.text || "").toLowerCase();
     if (title.includes(query)) return 3;
@@ -80,7 +87,7 @@
     if (!search || !results) return;
     const query = search.value.trim().toLowerCase();
     if (!query) return closeResults();
-    const matches = items.map((item) => ({ item, score: score(item, query) }))
+    const matches = searchable.map((item) => ({ item, score: score(item, query) }))
       .filter((match) => match.score > 0)
       .sort((a, b) => b.score - a.score || String(a.item.title).localeCompare(String(b.item.title)))
       .slice(0, 12);
@@ -91,6 +98,7 @@
         const row = document.createElement("li");
         const link = document.createElement("a");
         link.href = `${root}/${item.url}`.replace(/^\.\//, "");
+        link.addEventListener("click", closeResults);
         const title = document.createElement("strong");
         title.textContent = item.title;
         const detail = document.createElement("span");
@@ -113,6 +121,14 @@
   search?.addEventListener("input", renderResults);
   search?.addEventListener("keydown", (event) => {
     if (event.key === "Escape") { closeResults(); search.blur(); }
+    if (event.key === "Enter" && !results?.hidden) results?.querySelector("a")?.click();
+    if (event.key === "ArrowDown" && !results?.hidden) {
+      event.preventDefault();
+      results?.querySelector("a")?.focus();
+    }
+  });
+  results?.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") { closeResults(); search.focus(); }
   });
   document.addEventListener("keydown", (event) => {
     const target = event.target;

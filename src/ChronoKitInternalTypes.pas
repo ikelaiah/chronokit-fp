@@ -73,6 +73,17 @@ type
     EndDate: TDateTime;
   end;
 
+function CKLinearDays(const AValue: TDateTime): Double; inline;
+
 implementation
+
+// In TDateTime, -1.25 means 06:00 on day -1. Elapsed arithmetic needs -0.75.
+function CKLinearDays(const AValue: TDateTime): Double;
+begin
+  if AValue < 0 then
+    Result := Trunc(AValue) + Abs(Frac(AValue))
+  else
+    Result := AValue;
+end;
 
 end.

@@ -109,19 +109,11 @@
     { "title": "Contributing", "project_path": "CONTRIBUTING.md" }
   ],
   "homepage": {
-    "tagline": "Practical date and time tools for Free Pascal and Lazarus.",
+    "tagline": "Work with dates, deadlines and timezones in Free Pascal and Lazarus. Add one unit and keep using TDateTime.",
     "actions": [
       { "label": "Get Started", "path": "Getting-Started.md" },
       { "label": "Common Tasks", "path": "guides/recipes.md" },
       { "label": "API Reference", "path": "API-Reference.md" }
-    ],
-    "cards": [
-      { "eyebrow": "Start Here", "title": "Installation & Quick Start", "description": "Install ChronoKit and write your first date/time program.", "path": "Getting-Started.md" },
-      { "eyebrow": "Recipes", "title": "Common Tasks", "description": "Use checked Pascal examples for dates, ranges, deadlines, and conversion.", "path": "guides/recipes.md" },
-      { "eyebrow": "Business Calendars", "title": "Working Days", "description": "Calculate deadlines with holidays and alternative working weeks.", "path": "Business-Calendars.md" },
-      { "eyebrow": "Timezones", "title": "DST-Safe Conversion", "description": "Understand UTC, named zones, and ambiguous or nonexistent clocks.", "path": "guides/timezones-and-dst.md" },
-      { "eyebrow": "Cheat Sheet", "title": "Quick Lookup", "description": "Find the operation you need by task, synonym, or method name.", "path": "Cheat-Sheet.md" },
-      { "eyebrow": "API Reference", "title": "Public API", "description": "Browse current preferred declarations and their contracts.", "path": "API-Reference.md" }
     ]
   }
 }

@@ -130,28 +130,9 @@ jobs:
           find examples -type f \( -name '*.lpr' -o -name '*.pas' \) -print0 |
             xargs -0 -n1 fpc "-FU$GITHUB_WORKSPACE/build-temp/ci-examples" "-FE$GITHUB_WORKSPACE/build-temp/ci-examples" "-Fu$GITHUB_WORKSPACE/src"
 
-      - name: Run executable learning path on Windows
-        if: runner.os == 'Windows'
+      - name: Check API reference and compare learning programs with the manual
         shell: pwsh
-        run: |
-          Get-ChildItem examples\LearningPath -Filter *.lpr -File |
-            ForEach-Object {
-              & "$env:GITHUB_WORKSPACE\build-temp\ci-examples\$($_.BaseName).exe"
-              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            }
-
-      - name: Run executable learning path on Linux
-        if: runner.os == 'Linux'
-        run: |
-          find examples/LearningPath -type f -name '*.lpr' -print0 |
-            while IFS= read -r -d '' source; do
-              name="$(basename "${source%.*}")"
-              "$GITHUB_WORKSPACE/build-temp/ci-examples/$name"
-            done
-
-      - name: Check generated reference and executable documentation
-        shell: pwsh
-        run: pwsh -NoProfile -File tools\TestDocumentation.ps1
+        run: ./tools/TestDocumentation.ps1 -ExamplesDirectory "$env:GITHUB_WORKSPACE/build-temp/ci-examples"
 
       - name: Verify clean consumer installation paths
         shell: pwsh

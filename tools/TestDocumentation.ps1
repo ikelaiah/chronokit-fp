@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param()
+param([string]$ExamplesDirectory)
 
 $ErrorActionPreference = 'Stop'
 
@@ -34,6 +34,23 @@ foreach ($example in $examples) {
   $link = "../examples/LearningPath/$($example.Name)"
   if ($learningPath.IndexOf($link, [System.StringComparison]::Ordinal) -lt 0) {
     throw "Learning path does not link to executable example $($example.Name)."
+  }
+  if ($ExamplesDirectory) {
+    $program = Join-Path $ExamplesDirectory $example.BaseName
+    if ($IsWindows) { $program += '.exe' }
+    $output = & $program
+    if ($LASTEXITCODE -ne 0) {
+      throw "$program failed with exit code $LASTEXITCODE."
+    }
+
+    $lesson = ($learningPath -split '(?m)^## ') |
+      Where-Object { $_.Contains($link) }
+    $expected = [regex]::Match($lesson, '(?s)```text\r?\n(.*?)\r?\n```')
+    $actual = $output -join "`n"
+    if (-not $expected.Success -or $actual -cne ($expected.Groups[1].Value -replace '\r\n', "`n")) {
+      throw "Output differs from Learning-Path.md for $($example.Name).`n$actual"
+    }
+    Write-Host "Verified output for $($example.Name)"
   }
 }
 

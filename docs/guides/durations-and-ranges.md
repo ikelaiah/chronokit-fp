@@ -22,6 +22,11 @@ and raise `ERangeError` on overflow. Durations never approximate months or
 years. `NormalizeCalendarPeriod` is available when a calendar period needs
 normalized components.
 
+> [!IMPORTANT]
+> For actual elapsed time across a daylight saving change, convert each
+> endpoint to UTC before calling `DurationBetween`. The subtraction only
+> sees the two clock values. It cannot infer a timezone.
+
 The runnable [periods and durations example](../../examples/LearningPath/02-PeriodsAndDurations.lpr)
 shows why a calendar month and exactly 24 hours are different operations.
 
@@ -36,12 +41,29 @@ Workday := TChronoKit.CreateRange(
   EncodeDateTime(2026, 8, 17, 17, 0, 0, 0));
 
 Contains := TChronoKit.RangeContains(Workday, Value);
-Length := TChronoKit.RangeDuration(Workday);
-Overlaps := TChronoKit.RangesOverlap(FirstRange, SecondRange);
+ShiftDuration := TChronoKit.RangeDuration(Workday);
 ```
 
-Use `RangesTouch`, `RangeGap`, `SubtractRange`, `TryMergeRanges`, and
-`TryIntersectRanges` for range algebra. The two `Try*` methods report a
-disjoint result with `False`; subtraction may return zero, one, or two ranges.
+![Bookings from 09:00 to 13:00 and 13:00 to 17:00 touch. Only the afternoon includes 13:00.](../assets/half-open-ranges.svg)
+
+Split the shift at 13:00. A solid dot includes that time and an open circle
+excludes it. You can hand the room over at exactly 13:00 without double booking.
+
+```pascal
+Handover := TChronoKit.AddHours(Workday.StartValue, 4);
+Morning := TChronoKit.CreateRange(Workday.StartValue, Handover);
+Afternoon := TChronoKit.CreateRange(Handover, Workday.EndValue);
+WriteLn(TChronoKit.RangesTouch(Morning, Afternoon));
+WriteLn(TChronoKit.RangesOverlap(Morning, Afternoon));
+```
+
+```text
+TRUE
+FALSE
+```
+
+For these bookings, `RangeGap` is zero and `TryMergeRanges` returns the whole
+workday. `TryIntersectRanges` returns `False` because no time is shared.
+Use `SubtractRange` to remove a break and keep the remaining shifts.
 The [half-open range example](../../examples/LearningPath/03-HalfOpenRanges.lpr)
 prints the start/end boundary behaviour.
