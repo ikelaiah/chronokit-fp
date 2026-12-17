@@ -50,18 +50,34 @@ agents.
 - [ ] Verify the merged tree is clean.
 - [ ] Create an annotated, immutable `vX.Y.Z` tag on merged `main`.
 - [ ] Push the tag without force.
-- [ ] Create the GitHub Release.
+- [ ] Publish the GitHub Release for the current tag through GitHub or
+      `gh release create`. This starts the documentation checks automatically.
 - [ ] Run released metadata validation:
       `python tools/check_release.py --released --expected-version X.Y.Z`.
-- [ ] Publish documentation from `main` while sourcing versioned content from
-      immutable tags: `python tools/build_all_docs.py --site-root site
-      --offline-dir artifacts --released`.
+- [ ] Confirm **Check documentation release** and **Publish documentation**
+      both succeed in [Actions](https://github.com/ikelaiah/chronokit-fp/actions).
 - [ ] Verify every allowed version appears in the selector.
 - [ ] Verify the new version is marked `(current)`.
 - [ ] Verify historical versions remain selectable.
 - [ ] Verify the root docs URL points to the current release.
 - [ ] Verify the Pages deployment.
 - [ ] Never move a published tag.
+
+## Automatic Pages deployment
+
+Publishing a release starts [Check documentation release](.github/workflows/documentation.yml).
+It compares the published tag with the current version in `docs/versions.json`
+on `main`. A successful check starts [Publish documentation](.github/workflows/publish-documentation.yml)
+through `workflow_run`. GitHub starts that run on the default branch, `main`,
+which is the only branch allowed to deploy to the `github-pages` environment.
+The publisher validates the catalogue, builds all editions from their tags
+and checks the site before deployment.
+
+If a run fails, inspect its logs and correct the cause first. To retry the
+latest stable release, run **Check documentation release** on `main` or use
+`gh workflow run documentation.yml --ref main`. The retry checks the latest
+GitHub release against the catalogue and starts the same publisher. Keep
+the environment restricted to `main` and leave published tags in place.
 
 ## Validation commands
 
