@@ -3,6 +3,13 @@ name: Publish documentation
 # A workflow_run starts on the default branch. The github-pages environment
 # permits main only, even when a tag-triggered job checks out main.
 on:
+  # Releases created with GITHUB_TOKEN cannot trigger a release event.
+  workflow_call:
+    inputs:
+      release_version:
+        description: Version just published by the release workflow on main
+        type: string
+        required: true
   workflow_run:
     workflows: [Check documentation release]
     types: [completed]
@@ -17,11 +24,13 @@ jobs:
   build:
     if: >-
       github.ref == 'refs/heads/main' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_repository.full_name == github.repository &&
-      (github.event.workflow_run.event == 'release' ||
-       (github.event.workflow_run.event == 'workflow_dispatch' &&
-        github.event.workflow_run.head_branch == 'main'))
+      ((github.event_name == 'workflow_dispatch' && inputs.release_version != '') ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        (github.event.workflow_run.event == 'release' ||
+         (github.event.workflow_run.event == 'workflow_dispatch' &&
+          github.event.workflow_run.head_branch == 'main'))))
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -29,6 +38,8 @@ jobs:
       - name: Check out documentation source on main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # A release dispatch starts at the parent of the newly pushed commit.
+          ref: main
           persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
@@ -37,9 +48,10 @@ jobs:
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
+          EXPECTED_VERSION: ${{ inputs.release_version }}
         run: |
-          python3 tools/check_release.py --released
           version=$(jq -er '.current' docs/versions.json)
+          python3 tools/check_release.py --released --expected-version "${EXPECTED_VERSION:-$version}"
           # The catalogue may have advanced since the release check ran.
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$version" |
             jq -er 'select(.draft == false) | .html_url'

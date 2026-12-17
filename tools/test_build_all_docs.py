@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -139,6 +140,9 @@ class RealRepositoryBuildTests(unittest.TestCase):
             versions = json.loads((ROOT / "docs" / "versions.json").read_text(encoding="utf-8"))
             release_names = {entry["release"] for entry in versions["versions"]}
             archive = artifacts / f"chronokit-fp-docs-{versions['current']}.zip"
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            self.assertEqual(archive.with_suffix(".zip.sha256").read_bytes(),
+                             f"{digest}  {archive.name}\n".encode("ascii"))
             with zipfile.ZipFile(archive) as bundle:
                 for release in release_names:
                     page = f"{release}/index.html"

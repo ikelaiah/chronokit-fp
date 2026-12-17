@@ -667,7 +667,9 @@ def write_offline_archive(site_root: Path, archive: Path, release: str) -> str:
             if path.resolve() == archive.resolve() or path.name == OUTPUT_MARKER:
                 continue
             info = zipfile.ZipInfo(f"{root_name}/{path.relative_to(site_root).as_posix()}"); info.date_time = (1980, 1, 1, 0, 0, 0); info.compress_type = zipfile.ZIP_DEFLATED; info.external_attr = 0o644 << 16; bundle.writestr(info, path.read_bytes())
-    digest = hashlib.sha256(archive.read_bytes()).hexdigest(); archive.with_name(archive.name + ".sha256").write_text(f"{digest}  {archive.name}\n", encoding="ascii")
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    checksum = archive.with_name(archive.name + ".sha256")
+    checksum.write_bytes(f"{digest}  {archive.name}\n".encode("ascii"))
     return digest
 
 

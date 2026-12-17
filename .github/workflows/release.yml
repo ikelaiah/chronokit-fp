@@ -1,0 +1,145 @@
+name: Release
+run-name: "${{ inputs.dry_run && 'Preview' || 'Release' }} ChronoKit-FP ${{ inputs.version }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable version (for example 1.8.0)
+        required: true
+        type: string
+      dry_run:
+        description: Test and package only. Leave main, tags, releases and Pages unchanged.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.prepare.outputs.version }}
+      sha: ${{ steps.prepare.outputs.sha }}
+    steps:
+      - name: Require the main branch
+        run: test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Prepare one candidate for both platforms
+        id: prepare
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          python3 tools/prepare_release.py -- "$REQUESTED_VERSION"
+          version=$(jq -er '.current' docs/versions.json)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- CHANGELOG.md README.md docs api src/ChronoKit.pas packages/lazarus/chronokit_fp.lpk
+          git diff --cached --check
+          git commit -m "Release ChronoKit-FP $version"
+          git bundle create "$RUNNER_TEMP/candidate.bundle" HEAD "^$GITHUB_SHA"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          cat "docs/RELEASE-NOTES-v$version.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: candidate-${{ steps.prepare.outputs.sha }}
+          path: ${{ runner.temp }}/candidate.bundle
+          if-no-files-found: error
+          retention-days: 7
+
+  ci:
+    needs: prepare
+    uses: ./.github/workflows/test.yml
+    with:
+      candidate: ${{ needs.prepare.outputs.sha }}
+
+  package:
+    needs: [prepare, ci]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/restore-candidate
+        with:
+          sha: ${{ needs.prepare.outputs.sha }}
+      - name: Build and verify all editions using a local candidate tag
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          git tag "v$VERSION"
+          python3 tools/check_release.py --released --expected-version "$VERSION"
+          python3 tools/build_all_docs.py --site-root site --offline-dir artifacts --released
+          python3 tools/check_built_docs.py --site site
+          cd artifacts
+          sha256sum --check "chronokit-fp-docs-$VERSION.zip.sha256"
+          unzip -tq "chronokit-fp-docs-$VERSION.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: offline-${{ needs.prepare.outputs.sha }}
+          path: artifacts/chronokit-fp-docs-${{ needs.prepare.outputs.version }}.zip*
+          if-no-files-found: error
+
+  publish:
+    if: "!inputs.dry_run && github.ref == 'refs/heads/main'"
+    needs: [prepare, package]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/restore-candidate
+        with:
+          sha: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: offline-${{ needs.prepare.outputs.sha }}
+          path: artifacts
+      - name: Publish the tested commit, annotated tag and verified downloads
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$VERSION"
+          zip="chronokit-fp-docs-$VERSION.zip"
+          (cd artifacts && sha256sum --check "$zip.sha256")
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          remote_main=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          # A retry after an upload failure may already have pushed both refs.
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$(git rev-parse HEAD)"
+            test "$remote_main" = "$(git rev-parse HEAD)"
+          else
+            if [[ "$remote_main" != "$GITHUB_SHA" ]]; then
+              echo "::error::Main changed during CI. Start a new release run from main."
+              exit 1
+            fi
+            git tag -a "$tag" -m "ChronoKit-FP $VERSION"
+            git push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
+          fi
+          gh release create "$tag" "artifacts/$zip" "artifacts/$zip.sha256" \
+            --verify-tag --latest --title "ChronoKit-FP $VERSION" \
+            --notes-file "docs/RELEASE-NOTES-$tag.md"
+
+  documentation:
+    needs: [prepare, publish]
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/publish-documentation.yml
+    with:
+      release_version: ${{ needs.prepare.outputs.version }}
