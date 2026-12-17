@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- ISO week numbers and week years now change on Mondays, including New Year.
+- Exact durations and range lengths work before and across 30 December 1899.
+- Historical date setters, rounding and decimal years respect the time of day.
+- December and year-end boundaries work through year 9999.
+
+### Changed
+
+- The API reference groups related methods and links search results directly to declarations.
+- The learning path includes expected output and worked diagrams for deadlines and ranges.
+- The console tour uses fixed examples and prints installed zones only with `--zones`.
+- Local tests use native zone defaults and omit duplicate progress messages.
+
 ## [1.7.0] - 2026-08-14
 
 ### Added

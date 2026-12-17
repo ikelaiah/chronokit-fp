@@ -58,6 +58,13 @@ end.
 
 The result is `2026-08-17`. The starting date is not counted.
 
+![August 2026. The weekend and Monday holiday are skipped. Tuesday to Friday count as days one to four. Monday the 17th is day five.](assets/business-deadline.svg)
+
+**Why does the report count six?** Call
+`BusinessDaysBetween(Submitted, DueDate, Calendar)` with the same dates.
+The report includes Friday the 7th as well as the five working days that
+follow. Move the end back to Friday the 14th and the count drops to five.
+
 ## Reporting-period recipe
 
 Count the working dates in a calendar month with the inclusive counting

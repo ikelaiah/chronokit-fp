@@ -1,30 +1,40 @@
-# Getting Started with ChronoKit-FP
+# Getting started with ChronoKit-FP
 
-This guide gets a Free Pascal or Lazarus project to its first useful date
-calculation. It deliberately starts with calendar dates; business calendars,
-timezones, and DST are separate topics.
+With Free Pascal 3.2.2 or later you can run a complete example from the
+repository. Lazarus users can also add the package directly to a project.
 
 ## Install ChronoKit
 
-Choose one path:
+```sh
+git clone https://github.com/ikelaiah/chronokit-fp
+cd chronokit-fp
+```
 
-- **Lazarus:** Open `packages/lazarus/chronokit_fp.lpk`, select `Compile`,
-  then select `Use` → `Add to Project`.
-- **Source-based project:** Compile with the repository's `src/` directory in
-  the unit search path. For example, on Windows:
+**Lazarus** — Open your project and select **Package → Open Package File**.
+Choose `packages/lazarus/chronokit_fp.lpk`, select **Compile**, then
+**Use → Add to Project**.
 
-  ```powershell
-  fpc "-FuC:\path\to\chronokit-fp\src" MyProgram.lpr
-  ```
+**Command line** — Keep the whole `src` directory. The `-Fu` option tells
+Free Pascal where to find the units. Run these commands from the repository
+root, skipping `mkdir` if the directory already exists.
 
-Both paths make the `ChronoKit` unit available to the project.
+```sh
+mkdir build
+fpc -Fusrc -FUbuild -FEbuild examples/ChronoKitQuickStart/ChronoKitQuickStart.lpr
+```
+
+Run `.\build\ChronoKitQuickStart.exe` in PowerShell or
+`./build/ChronoKitQuickStart` on Linux. The `-FU` and `-FE` options keep
+compiled units and the executable in `build`.
 
 ## Your first program
 
-Create `FirstChronoKitProgram.lpr` with the following content:
+Open [ChronoKitQuickStart.lpr](../examples/ChronoKitQuickStart/ChronoKitQuickStart.lpr).
+`SysUtils` supplies `EncodeDate`. `ChronoKit` supplies `TChronoKit`, whose
+methods you can call directly without creating an object.
 
 ```pascal
-program FirstChronoKitProgram;
+program ChronoKitQuickStart;
 
 {$mode objfpc}{$H+}{$J-}
 
@@ -43,10 +53,11 @@ begin
   WriteLn('One week later: ',
     TChronoKit.FormatDateTime(NextWeek, 'yyyy-mm-dd'));
 end.
+
 ```
 
-Compile it using the source-based command above, substituting the program file
-name. Its output is:
+Both inputs represent the same Monday. Adding seven calendar days gives the
+following Monday.
 
 ```text
 Created: 2026-08-10

@@ -1,40 +1,33 @@
 # ChronoKit-FP documentation
 
-![ChronoKit-FP banner with a clock, calendar, and timezone paths](assets/chronokit-fp-banner-alternate.svg)
+## When is the deadline?
 
-ChronoKit-FP is a practical, dependency-free toolkit for date, time,
-business-calendar, range, and timezone work in Free Pascal and Lazarus.
-It keeps ordinary `TDateTime` work simple while making the important choices
-around business rules and named timezones explicit.
+A request arrives on Friday 7 August. You have five working days to
+respond. The office closes on weekends and Monday the 10th.
 
-## Start with the task
+```pascal
+Submitted := EncodeDate(2026, 8, 7);
+Calendar := TChronoKit.CreateBusinessCalendar([EncodeDate(2026, 8, 10)]);
+Due := TChronoKit.AddBusinessDays(Submitted, 5, Calendar);
+```
 
-- New to the library? Follow [Getting Started](Getting-Started.md), then the
-  five runnable programs in the [Learning Path](Learning-Path.md).
-- Need a working pattern? Open [Common recipes](guides/recipes.md) or the
-  [Cheat Sheet](Cheat-Sheet.md).
-- Choosing an operation or error-handling approach? Use the
-  [Decision Guides](Decision-Guides.md).
-- Looking up a declaration? Go straight to the generated
-  [API Reference](API-Reference.md).
+![The first working day is Tuesday 11 August. The fifth is Monday 17 August.](assets/business-deadline.svg)
 
-## What ChronoKit helps with
+**Monday 17 August** is the deadline. The first day you count is Tuesday
+the 11th. See the [complete program](Business-Calendars.md#deadline-recipe)
+or follow the [five runnable lessons](Learning-Path.md).
 
-ChronoKit covers calendar arithmetic, parsing and formatting, exact durations,
-half-open date/time ranges, working days and holidays, reporting boundaries,
-and conversions between named timezones. The preferred public API is the
-`ChronoKit` unit; all examples in the learning path compile against that
-surface.
+## What are you working on?
 
-> [!IMPORTANT]
-> `TDateTime` does not retain a timezone name. Keep the intended zone beside a
-> value in your application, and handle `ETimeZoneError` when a source wall
-> clock is ambiguous or does not exist at a DST transition.
+- **Importing dates** — [Parse text and handle invalid input](guides/parsing-and-formatting.md).
+- **Monthly reports** — [Find quarter boundaries and ISO weeks](guides/date-time-arithmetic.md).
+- **Room bookings** — [See why adjacent bookings can share an endpoint](guides/durations-and-ranges.md#use-half-open-ranges-for-schedules).
+- **Meetings across timezones** — [Convert clocks and handle daylight saving](guides/timezones-and-dst.md).
+- **Choosing a method** — Open the [cheat sheet](Cheat-Sheet.md) or [decision guides](Decision-Guides.md).
 
 ## Platform support
 
-ChronoKit-FP supports Free Pascal 3.2.2+ on Windows and Linux. `UTC` is the
-only timezone identifier guaranteed on both platforms. Other names use the
-operating system's native naming scheme; see the
-[Timezone Contract](Timezone-Contract.md) before storing or accepting a
-named zone.
+Use Free Pascal 3.2.2 or later on Windows or Linux. A `TDateTime` carries
+no timezone name. Keep the intended zone alongside it. `UTC` works on
+both platforms. See the [timezone contract](Timezone-Contract.md) for
+other identifiers and operating system requirements.
