@@ -48,6 +48,7 @@ the previous version. The release date uses UTC.
    and deploys through the protected `github-pages` environment.
 
 6. **Verify** checks the public release and live site after Pages deploys.
+   Once the files match, a separate Chromium job tests the live manual.
    It runs for automated releases and manual Pages deployments. A failed
    check fails the run and leaves the published release in place.
 
@@ -73,10 +74,28 @@ Each URL gets up to six attempts for timeouts, temporary HTTP failures
 (including 429 and 503), newly deployed files returning 404, or stale Pages
 content. Delays start at two seconds and double up to 32 seconds. A numeric
 `Retry-After` can extend a wait to 60 seconds. Invalid checksums and
-permanent HTTP failures stop verification. The job times out after 15 minutes.
+permanent HTTP failures stop verification. The file verification job times
+out after 15 minutes.
+
+### Browser verification
+
+The [Playwright suite](tools/browser/manual.spec.js) follows the root redirect
+and switches through every edition in `docs/versions.json`, keeping Getting
+Started open. It exercises desktop links, mobile menus, section anchors,
+pagination and breadcrumbs. It also searches for `TChronoKit.AddBusinessDays`
+using the keyboard, decodes both guide diagrams at mobile width and checks
+that the selected color theme survives navigation and reload.
+
+CI runs these checks on a local preview before publication. Live checks
+run after the public files pass verification, including when you run
+**Verify release** independently. A failed live test gets up to two retries
+in fresh browser sessions. Preview checks run once. Persistent failures
+fail the workflow and leave the published site in place.
 
 To run locally from an up-to-date checkout with full history and release
-tags, use `python tools/verify_release.py`. This command needs internet access.
+tags, use `python tools/verify_release.py` for the public files. See
+[local browser checks](tools/DOCUMENTATION.md#browser-checks) to test the
+interactive manual.
 
 ## Recover from a failed run
 
@@ -90,6 +109,10 @@ tags, use `python tools/verify_release.py`. This command needs internet access.
 - **Verification failed** — inspect the failing URL or checksum in the logs.
   If the service recovered, retry **Verify release**. Investigate any digest
   mismatch before distributing the download.
+- **Browser check failed** — download the `browser-failure-…` artifact
+  from the run within seven days. It contains the failed test's screenshot
+  and Playwright trace. After fixing the cause, rerun **Verify release**
+  to check the deployed site again.
 - **Deployment failed** — retry just the documentation with
   `gh workflow run documentation.yml --ref main`. The check matches the
   latest stable release to the catalogue and starts the same publisher.
