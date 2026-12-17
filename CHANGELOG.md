@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-18
+
 ### Fixed
 
 - ISO week numbers and week years now change on Mondays, including New Year.
@@ -16,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The versioned manual includes all eight releases, with a searchable offline edition.
 - The API reference groups related methods and links search results directly to declarations.
 - The learning path includes expected output and worked diagrams for deadlines and ranges.
 - The console tour uses fixed examples and prints installed zones only with `--zones`.

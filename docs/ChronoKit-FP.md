@@ -1,4 +1,4 @@
-# ChronoKit-FP v1.7.0 task guide
+# ChronoKit-FP v1.7.1 task guide
 
 ChronoKit-FP is a dependency-free date/time toolkit for Free Pascal 3.2.2+ on
 Windows and Linux. This guide is organized by what you need to accomplish. For
