@@ -9,10 +9,11 @@ foreach ($platform in @('windows', 'linux')) {
 }
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
+$version = (Get-Content -Raw (Join-Path $repositoryRoot 'docs/versions.json') | ConvertFrom-Json).current
 $windowsManifest = Get-Content -LiteralPath (
-  Join-Path $repositoryRoot 'api\ChronoKit-v1.7.0-windows.txt') -Raw
+  Join-Path $repositoryRoot "api\ChronoKit-v$version-windows.txt") -Raw
 $linuxManifest = Get-Content -LiteralPath (
-  Join-Path $repositoryRoot 'api\ChronoKit-v1.7.0-linux.txt') -Raw
+  Join-Path $repositoryRoot "api\ChronoKit-v$version-linux.txt") -Raw
 
 foreach ($required in @(
   'MillisecondsPerSecond = 1000;',
@@ -43,4 +44,4 @@ if ($linuxManifest -match [regex]::Escape('external ''kernel32.dll''')) {
   throw 'Linux API manifest contains a Windows-only declaration.'
 }
 
-Write-Host 'Windows and Linux API manifests cover the complete v1.7 facade.'
+Write-Host "Windows and Linux API manifests cover the complete v$version facade."

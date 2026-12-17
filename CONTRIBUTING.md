@@ -84,7 +84,8 @@ boundary. Preferred domain units must never depend on `ChronoKitLegacy`.
 When a public declaration intentionally changes, regenerate both manifests:
 
 ```powershell
-pwsh -NoProfile -File tools/GenerateApiManifest.ps1 -Write
+pwsh -NoProfile -File tools/GenerateApiManifest.ps1 -Platform windows
+pwsh -NoProfile -File tools/GenerateApiManifest.ps1 -Platform linux
 ```
 
 Review both files in `api/` as part of the same change. For internal-only work,

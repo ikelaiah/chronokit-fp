@@ -16,7 +16,13 @@ TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 
-from build_all_docs import build_all, RELEASED_MODE  # noqa: E402
+from build_all_docs import build_all, DEVELOPMENT_MODE, RELEASED_MODE  # noqa: E402
+from check_release import git_ref_resolves, load_catalogue, tag_name_for  # noqa: E402
+
+CATALOGUE = load_catalogue(ROOT / "docs" / "versions.json")
+# A release PR previews the new edition. Every older edition still requires its tag.
+CURRENT_TAG = tag_name_for(CATALOGUE.current)
+BUILD_MODE = RELEASED_MODE if git_ref_resolves(ROOT, CURRENT_TAG) else DEVELOPMENT_MODE
 
 
 def git(root: Path, *arguments: str) -> None:
@@ -124,10 +130,10 @@ class BuildAllDocsTests(unittest.TestCase):
 
 
 class RealRepositoryBuildTests(unittest.TestCase):
-    def test_released_build_creates_every_declared_release_from_its_tag(self) -> None:
+    def test_repository_build_creates_every_declared_release(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             site_root = Path(directory) / "site"
-            build_all(ROOT, site_root, mode=RELEASED_MODE)
+            build_all(ROOT, site_root, mode=BUILD_MODE)
             versions = json.loads((ROOT / "docs" / "versions.json").read_text(encoding="utf-8"))
             release_names = {entry["release"] for entry in versions["versions"]}
             built_dirs = {path.name for path in site_root.iterdir() if path.is_dir() and path.name in release_names}
@@ -147,7 +153,7 @@ class HistoricalNavigationTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls._temporary = tempfile.TemporaryDirectory()
         cls.site = Path(cls._temporary.name) / "site"
-        build_all(ROOT, cls.site, mode=RELEASED_MODE)
+        build_all(ROOT, cls.site, mode=BUILD_MODE)
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -240,7 +246,7 @@ class HistoricalNavigationTests(unittest.TestCase):
         self.assertNotIn("PR-v1.1.0.html", hrefs)
         self.assertNotIn("RELEASE-NOTES-v1.1.0.html", hrefs)
 
-    def test_every_historical_sidebar_matches_the_curated_policy(self) -> None:
+    def test_each_sidebar_matches_its_layout_or_the_legacy_policy(self) -> None:
         policy = json.loads((ROOT / "docs" / "version-navigation-policy.json").read_text(encoding="utf-8"))
         policy_pages = {
             item["path"].rsplit(".", 1)[0] + ".html"
@@ -252,7 +258,20 @@ class HistoricalNavigationTests(unittest.TestCase):
             version = entry["release"]
             version_dir = self.site / version
             built = {path.relative_to(version_dir).as_posix() for path in version_dir.rglob("*.html")}
-            expected = {page for page in policy_pages if page in built}
+            identity = json.loads((version_dir / "release.json").read_text(encoding="utf-8"))
+            if identity["navigation"] == "explicit":
+                if version == CATALOGUE.current and BUILD_MODE == DEVELOPMENT_MODE:
+                    layout = (ROOT / "docs" / "layout.json").read_text(encoding="utf-8")
+                else:
+                    layout = subprocess.check_output(
+                        ["git", "show", entry["source_ref"] + ":docs/layout.json"], cwd=ROOT, encoding="utf-8"
+                    )
+                expected = {
+                    Path(item["path"]).with_suffix(".html").as_posix()
+                    for section in json.loads(layout)["navigation"] for item in section["pages"]
+                }
+            else:
+                expected = policy_pages & built
             self.assertEqual(expected, self.nav_hrefs(version), version)
 
     def test_site_navigation_policy_is_well_formed(self) -> None:
@@ -268,21 +287,14 @@ class HistoricalNavigationTests(unittest.TestCase):
                 self.assertFalse(path.startswith("/"), path)
                 self.assertTrue(item.get("title"))
 
-    def test_all_seven_releases_remain_in_every_selector(self) -> None:
-        for version in ("1.7.0", "1.6.0", "1.4.0", "1.1.0"):
-            labels = self.selector_labels(version)
-            self.assertEqual(len(labels), 7, version)
-            self.assertEqual(
-                ["v1.7.0", "v1.6.0", "v1.5.0", "v1.4.0", "v1.3.0", "v1.2.0", "v1.1.0"],
-                [label.split(" (current)")[0] for label in labels],
-                version,
-            )
-
-    def test_only_the_current_release_is_marked_current(self) -> None:
-        for version in ("1.7.0", "1.4.0", "1.1.0"):
-            labels = self.selector_labels(version)
-            current = [label for label in labels if label.endswith("(current)")]
-            self.assertEqual(["v1.7.0 (current)"], current, version)
+    def test_all_releases_remain_in_every_selector(self) -> None:
+        labels = [
+            "v" + entry["release"] + (" (current)" if entry["release"] == CATALOGUE.current else "")
+            for entry in CATALOGUE.versions
+        ]
+        for entry in CATALOGUE.versions:
+            version = entry["release"]
+            self.assertEqual(labels, self.selector_labels(version), version)
 
     def test_generated_site_passes_the_built_site_checker(self) -> None:
         sys.path.insert(0, str(TOOLS))

@@ -19,6 +19,7 @@ from check_release import (
     Catalogue,
     catalogue_errors,
     check_release,
+    git_ref_resolves,
     load_catalogue,
     metadata_errors,
     release_errors,
@@ -116,6 +117,13 @@ class MetadataConsistencyTests(unittest.TestCase):
             self.write_repo(root, "1.7.0")
             self.assertEqual([], metadata_errors(root, "1.7.0"))
 
+    def test_reports_missing_package_patch(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write_repo(root, "1.7.1")
+            self.assertTrue(any("declares 1.7.0, expected 1.7.1" in error
+                                for error in metadata_errors(root, "1.7.1")))
+
     def test_reports_drifted_readme_badge(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -157,10 +165,10 @@ class CatalogueLoadTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "versions must be an array"):
                 load_catalogue(path)
 
-    def test_v1_7_0_uses_its_immutable_tag_not_main(self) -> None:
+    def test_current_version_uses_its_immutable_tag(self) -> None:
         catalogue = load_catalogue(ROOT / "docs" / "versions.json")
         self.assertEqual(
-            {"release": "1.7.0", "source_ref": "v1.7.0"},
+            {"release": catalogue.current, "source_ref": tag_name_for(catalogue.current)},
             catalogue.versions[0],
         )
 
@@ -298,17 +306,24 @@ class PreTagReleasedTests(unittest.TestCase):
 
 
 class CheckReleaseIntegrationTests(unittest.TestCase):
-    def test_real_repository_passes_pre_tag_and_released_for_current(self) -> None:
+    def test_real_repository_checks_follow_tag_availability(self) -> None:
         self.assertEqual([], check_release(ROOT, "pre-tag"))
-        self.assertEqual([], check_release(ROOT, "released"))
+        catalogue = load_catalogue(ROOT / "docs" / "versions.json")
+        tag = tag_name_for(catalogue.current)
+        errors = check_release(ROOT, "released")
+        if git_ref_resolves(ROOT, tag):
+            self.assertEqual([], errors)
+        else:
+            self.assertIn(f"current source_ref {tag!r} does not resolve in released mode", errors)
 
     def test_expected_version_mismatch_is_reported(self) -> None:
         errors = check_release(ROOT, "pre-tag", expected_version="9.9.9")
         self.assertTrue(any("--expected-version 9.9.9" in error for error in errors))
 
-    def test_current_catalogue_is_version_1_7_0(self) -> None:
+    def test_catalogue_retains_previous_releases(self) -> None:
         catalogue = load_catalogue(ROOT / "docs" / "versions.json")
-        self.assertEqual("1.7.0", catalogue.current)
+        for version in RELEASED:
+            self.assertIsNotNone(catalogue.release(version), version)
 
 
 if __name__ == "__main__":
