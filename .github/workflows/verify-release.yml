@@ -1,0 +1,37 @@
+name: Verify release
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      revision:
+        description: Exact main commit used to build Pages
+        required: true
+        type: string
+      release_commit:
+        description: Candidate SHA for releases created by Actions
+        type: string
+      archive_sha256:
+        description: Expected ZIP SHA-256 for releases created by Actions
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check the release, public downloads and every version on Pages
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: ${{ inputs.release_commit }}
+          ARCHIVE_SHA256: ${{ inputs.archive_sha256 }}
+        run: python3 -u tools/verify_release.py --commit "$RELEASE_COMMIT" --sha256 "$ARCHIVE_SHA256"

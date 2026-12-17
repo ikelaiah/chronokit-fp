@@ -177,6 +177,7 @@ jobs:
           python3 tools/test_check_docs.py
           python3 tools/test_check_release.py
           python3 tools/test_prepare_release.py
+          python3 tools/test_verify_release.py
           python3 tools/check_docs.py
 
       - name: Run release metadata validation in pre-tag mode

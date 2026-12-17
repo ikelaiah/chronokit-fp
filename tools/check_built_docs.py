@@ -29,7 +29,6 @@ class PageParser(HTMLParser):
         self.identifiers: set[str] = set()
         self.duplicate_identifiers: set[str] = set()
         self.release_values: list[str] = []
-        self.version_targets: list[str] = []
         self.title_count = 0
         self.has_selector = False
         self.version_options: list[tuple[str, str, bool]] = []
@@ -59,8 +58,6 @@ class PageParser(HTMLParser):
             self.links.append(str(values["src"]))
         if tag == "meta" and values.get("name") == "chronokit-release" and values.get("content"):
             self.release_values.append(str(values["content"]))
-        if tag == "option" and values.get("value"):
-            self.version_targets.append(str(values["value"]))
         if tag == "title":
             self.title_count += 1
 
@@ -155,23 +152,28 @@ def check_page(page: Path, site: Path, release: str, current: str, releases: set
         missing_ui = sorted(set(REQUIRED_UI_IDS) - parsed.identifiers)
         if missing_ui:
             errors.append(f"{page}: page with a version selector is missing UI elements: {', '.join(missing_ui)}")
-    for target_value in parsed.version_targets:
-        target, _fragment = local_target(page, target_value, site)
-        if target is None or not target.is_file():
-            errors.append(f"{page}: missing version target: {target_value}")
-    if parsed.has_selector:
         option_releases: set[str] = set()
-        for _target, label, selected in parsed.version_options:
+        for value, label, selected in parsed.version_options:
             match = re.search(r"\bv(\d+\.\d+\.\d+)\b", label)
             if not match:
                 errors.append(f"{page}: version option without a release label: {label!r}")
                 continue
-            option_releases.add(match.group(1))
-            if match.group(1) == release and not selected:
+            option = match.group(1)
+            if option in option_releases:
+                errors.append(f"{page}: duplicate version option: {option}")
+            option_releases.add(option)
+            target, _fragment = local_target(page, value, site)
+            if target is None or not target.is_file():
+                errors.append(f"{page}: missing version target: {value}")
+            elif target != site / option / "index.html":
+                errors.append(f"{page}: version option {option} points to {value!r}")
+            if selected and option != release:
+                errors.append(f"{page}: selected version {option} differs from {release}")
+            if option == release and not selected:
                 errors.append(f"{page}: viewed release {release} is not selected in the version selector")
-            if label.endswith("(current)") and match.group(1) != current:
-                errors.append(f"{page}: non-current release {match.group(1)} is labelled (current)")
-            if match.group(1) == current and not label.endswith("(current)"):
+            if label.endswith("(current)") and option != current:
+                errors.append(f"{page}: non-current release {option} is labelled (current)")
+            if option == current and not label.endswith("(current)"):
                 errors.append(f"{page}: current release {current} is not labelled (current)")
         if option_releases != releases:
             missing = sorted(releases - option_releases)
@@ -214,15 +216,21 @@ def check_site(site: Path) -> list[str]:
             release = str(entry["release"])
             directory = site / release
             identity = json.loads((directory / "release.json").read_text(encoding="utf-8"))
-            if identity.get("release") != release or not identity.get("source_ref"):
+            if (identity.get("release") != release or not identity.get("source_ref")
+                    or identity["source_ref"] != entry["source_ref"]):
                 raise ValueError("release/source_ref identity mismatch")
             indexed = json.loads((directory / "search-index.json").read_text(encoding="utf-8"))
             if not isinstance(indexed, list) or not indexed:
                 raise ValueError("search index must be a non-empty list")
+            if identity.get("page_count") != len(indexed):
+                errors.append(f"{directory}: release page count differs from search index")
             for item in indexed:
-                indexed_page = directory / item["url"]
-                if not indexed_page.is_file():
+                indexed_page, _ = local_target(directory / "index.html", item["url"], site)
+                if (indexed_page is None or not indexed_page.is_relative_to(directory)
+                        or not indexed_page.is_file()):
                     errors.append(f"{directory / 'search-index.json'}: missing indexed page {item['url']}")
+                elif not page_data(indexed_page).has_selector:
+                    errors.append(f"{indexed_page}: missing version selector")
         except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
             errors.append(f"{directory}: invalid release output: {exc}")
             continue
