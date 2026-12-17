@@ -1,0 +1,45 @@
+name: Check the manual in Chromium
+description: Exercise the local preview or the deployed documentation with Playwright.
+inputs:
+  target:
+    description: preview or live
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js for browser tests
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '24'
+        package-manager-cache: false
+
+    - name: Install locked Playwright and Chromium
+      shell: bash
+      working-directory: tools/browser
+      run: |
+        npm ci --ignore-scripts --no-audit --no-fund
+        npx --no-install playwright install --with-deps --only-shell chromium
+
+    - name: Test version switching, navigation, search, diagrams and themes
+      shell: bash
+      working-directory: tools/browser
+      env:
+        TARGET: ${{ inputs.target }}
+      run: |
+        case "$TARGET" in
+          preview) export DOCS_PREVIEW=1 ;;
+          live) export DOCS_PREVIEW=0 ;;
+          *) echo "::error::Unknown browser test target" ; exit 1 ;;
+        esac
+        npm test
+        echo "### Chromium checks passed ($TARGET)" >> "$GITHUB_STEP_SUMMARY"
+        echo "Version switching, desktop and mobile navigation, keyboard search, diagrams and theme persistence passed." >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Save browser failure screenshots and traces
+      if: failure()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: browser-failure-${{ inputs.target }}-${{ github.run_attempt }}
+        path: tools/browser/test-results/
+        if-no-files-found: ignore
+        retention-days: 7
