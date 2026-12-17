@@ -56,6 +56,11 @@
 
   versionSelect?.addEventListener("change", () => {
     const targetIndex = String(versionSelect.value || "");
+    // Local files cannot be probed with an HTTP HEAD request.
+    if (window.location.protocol === "file:") {
+      window.location.assign(targetIndex);
+      return;
+    }
     const targetRoot = targetIndex.replace(/index\.html$/i, "");
     const pathParts = window.location.pathname.split("/").filter(Boolean);
     const versionIndex = versionSegmentIndex(pathParts);

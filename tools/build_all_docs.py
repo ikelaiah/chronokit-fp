@@ -24,7 +24,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from build_docs import build_site
+from build_docs import build_site, write_offline_archive
 
 DEVELOPMENT_MODE = "development-current"
 RELEASED_MODE = "released"
@@ -78,21 +78,20 @@ def build_all(root: Path, site_root: Path, offline_dir: Path | None = None, mode
                 run_git(root, ["worktree", "add", "--detach", str(worktree), ref])
                 source_root = worktree
             try:
-                archive = None
-                if release == current and offline_dir is not None:
-                    archive = offline_dir / f"chronokit-fp-docs-{release}.zip"
                 page_count += build_site(
                     source_root / "docs",
                     site_root / release,
                     site_root,
                     versions_path,
-                    offline_archive=archive,
                     release=release,
                 )
             finally:
                 if worktree is not None:
                     run_git(root, ["worktree", "remove", "--force", str(worktree)])
                     shutil.rmtree(worktree, ignore_errors=True)
+    if offline_dir is not None:
+        archive = offline_dir / f"chronokit-fp-docs-{current}.zip"
+        write_offline_archive(site_root, archive, current)
     print(f"Built {len(versions)} documentation release path(s), {page_count} page(s) total")
     return len(versions)
 

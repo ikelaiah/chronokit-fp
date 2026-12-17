@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 
@@ -133,9 +134,15 @@ class RealRepositoryBuildTests(unittest.TestCase):
     def test_repository_build_creates_every_declared_release(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             site_root = Path(directory) / "site"
-            build_all(ROOT, site_root, mode=BUILD_MODE)
+            artifacts = Path(directory) / "artifacts"
+            build_all(ROOT, site_root, artifacts, mode=BUILD_MODE)
             versions = json.loads((ROOT / "docs" / "versions.json").read_text(encoding="utf-8"))
             release_names = {entry["release"] for entry in versions["versions"]}
+            archive = artifacts / f"chronokit-fp-docs-{versions['current']}.zip"
+            with zipfile.ZipFile(archive) as bundle:
+                for release in release_names:
+                    page = f"{release}/index.html"
+                    self.assertEqual((site_root / page).read_bytes(), bundle.read(f"{archive.stem}/{page}"))
             built_dirs = {path.name for path in site_root.iterdir() if path.is_dir() and path.name in release_names}
             self.assertEqual(release_names, built_dirs)
             for entry in versions["versions"]:
