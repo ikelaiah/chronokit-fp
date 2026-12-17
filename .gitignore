@@ -54,6 +54,8 @@ debug/
 /artifacts/
 /build/docs-site/
 /tools/__pycache__/
+/tools/browser/node_modules/
+/tools/browser/test-results/
 
 # OS files
 .DS_Store

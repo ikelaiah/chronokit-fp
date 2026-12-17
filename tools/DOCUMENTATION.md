@@ -71,3 +71,35 @@ python tools/check_built_docs.py --site site
 The resulting archive is `artifacts/chronokit-fp-docs-<version>.zip`, with a
 matching `.sha256` checksum. Open `site/index.html` through a local web server
 when visually checking the site.
+
+## Browser checks
+
+The browser tests use Node.js 24 in CI. The library and static site builder
+work without Node.js. Run these commands from the repository root to install
+the locked test dependencies and check the published manual in Chromium.
+
+```sh
+cd tools/browser
+npm ci --ignore-scripts
+npx playwright install --only-shell chromium
+npm test
+```
+
+On a Linux host missing browser libraries, add `--with-deps` to the install
+command. To test changes before deploying, build a preview from the
+repository root with all historical tags available.
+
+```sh
+python tools/build_all_docs.py --site-root build/docs-site --development-current
+DOCS_PREVIEW=1 npm --prefix tools/browser test
+```
+
+In PowerShell, set `$env:DOCS_PREVIEW = '1'` before running
+`npm --prefix tools/browser test`. Set it back to `'0'` for live checks.
+Playwright starts a temporary server on `127.0.0.1:4173` for the preview
+and closes it when the suite finishes.
+
+To inspect a failure, run `npx playwright show-trace path/to/trace.zip`
+from `tools/browser`. Local screenshots and traces are under `test-results/`.
+The [release guide](../RELEASING.md#browser-verification) describes the
+checks, retries and GitHub Actions artifacts.

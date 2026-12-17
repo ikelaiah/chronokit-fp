@@ -35,3 +35,17 @@ jobs:
           RELEASE_COMMIT: ${{ inputs.release_commit }}
           ARCHIVE_SHA256: ${{ inputs.archive_sha256 }}
         run: python3 -u tools/verify_release.py --commit "$RELEASE_COMMIT" --sha256 "$ARCHIVE_SHA256"
+
+  browser:
+    name: Check live manual in Chromium
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/check-browser
+        with:
+          target: live

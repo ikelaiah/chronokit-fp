@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Chromium checks version switching, navigation, search, diagrams and theme
+  persistence on the documentation preview and after Pages deployment.
+
 ## [1.8.1] - 2026-12-17
 
 ### Added

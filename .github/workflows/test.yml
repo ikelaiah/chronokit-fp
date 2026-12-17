@@ -182,3 +182,11 @@ jobs:
 
       - name: Run release metadata validation in pre-tag mode
         run: python3 tools/check_release.py --pre-tag
+
+      - name: Build a local preview of all manual versions
+        run: python3 tools/build_all_docs.py --site-root build/docs-site --development-current
+
+      - name: Check the preview in Chromium
+        uses: ./.github/actions/check-browser
+        with:
+          target: preview
