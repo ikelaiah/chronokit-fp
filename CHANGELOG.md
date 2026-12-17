@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Maintainers can enter a version in GitHub Actions to test, package and
+  publish a release. A dry run produces the offline manual without publishing.
+
+### Fixed
+
+- Versioned documentation now deploys automatically from the protected
+  `main` branch after a release.
+
 ## [1.7.1] - 2026-12-18
 
 ### Fixed

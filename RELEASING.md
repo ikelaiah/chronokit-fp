@@ -1,16 +1,76 @@
-# Releasing ChronoKit-FP
+# Release ChronoKit-FP
 
-This guide is the single record of how a release is prepared and published. The
-repository enforces most of it mechanically: `tools/check_release.py` and the
-Python documentation tests fail when a required step is forgotten, so the
-checklist below maps to automated gates rather than maintainer memory.
+Open [Actions → Release](https://github.com/ikelaiah/chronokit-fp/actions/workflows/release.yml),
+select **Run workflow** on **main**, enter a stable version such as `1.8.0`
+and select **Run workflow**. The version is the only required input. A leading
+`v` is optional. Use a version newer than the current release.
 
-When preparing a release, **never replace `docs/versions.json` with a
-single-version catalogue**. Add the new release at the TOP of `versions`,
-update `current`, retain EVERY historical entry, and use the immutable
-`vX.Y.Z` tag as `source_ref`. Run the repository release checker before
-opening the PR. These rules apply equally to human maintainers and coding
-agents.
+For a rehearsal, check **Test and package only**. The preview runs the same
+preparation, Windows and Linux tests and archive checks. Download the
+`offline-…` artifact from the run and read the proposed release notes in its
+summary. A preview leaves the repository, GitHub Releases and Pages unchanged.
+
+From a checkout with GitHub CLI access, the equivalent commands are
+
+```sh
+# Preview
+gh workflow run release.yml --ref main -f version=1.8.0 -f dry_run=true
+
+# Publish
+gh workflow run release.yml --ref main -f version=1.8.0
+```
+
+## What gets published
+
+Use the **Unreleased** section in [CHANGELOG.md](CHANGELOG.md) for highlights
+and upgrade advice. If it is empty, the notes link to the comparison with
+the previous version. The release date uses UTC.
+
+1. **Prepare** updates the Lazarus package, Pascal source, badge, guides,
+   API reference and both platform manifests. It moves the pending changes
+   into a dated entry, adds release notes and a summary, and prepends the
+   new edition to `docs/versions.json`. Earlier editions keep their tags.
+2. **CI** tests one candidate commit on Windows and Linux using the same
+   [workflow](.github/workflows/test.yml) as pull requests. Git transfers
+   that commit between jobs in a bundle. Each runner checks its SHA and parent.
+3. **Package** builds every manual from its tag, using a local tag for the
+   candidate. It checks the generated site, ZIP integrity and SHA-256 digest.
+   A dry run ends here.
+4. **Publish** pushes the tested commit directly to `main` and creates the
+   annotated tag in one atomic push. It requires fast-forward access to
+   `main`. It then publishes a stable GitHub release with the offline ZIP
+   and checksum. This path uses the repository token and needs no personal
+   token or release PR.
+5. **Documentation** calls the [Pages publisher](.github/workflows/publish-documentation.yml)
+   directly because GitHub suppresses release events created by
+   [the workflow token](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
+   The publisher checks the current version on `main`, rebuilds from tags
+   and deploys through the protected `github-pages` environment.
+
+After the run, check the [latest release](https://github.com/ikelaiah/chronokit-fp/releases/latest)
+and [live manual](https://ikelaiah.github.io/chronokit-fp/). The new version
+should be marked current and every older version should remain selectable.
+
+## Recover from a failed run
+
+- **Before the push** — fix the failing check on `main` and start a new
+  run. If `main` advanced during testing, the workflow stops so the next
+  candidate includes those changes.
+- **After the push** — keep the tag in place. If uploading failed, check
+  GitHub Releases for a partial draft. Finish that draft with the tested
+  ZIP and checksum, or use **Re-run failed jobs** if no draft exists and
+  `main` still points at the tagged candidate. Never move a published tag.
+- **After publication** — retry just the documentation with
+  `gh workflow run documentation.yml --ref main`. The check matches the
+  latest stable release to the catalogue and starts the same publisher.
+
+## Manual release fallback
+
+Use the checklist below if a release needs a separately reviewed metadata
+PR. Publishing through the GitHub UI or your own GitHub CLI session starts
+[Check documentation release](.github/workflows/documentation.yml). Its
+successful completion starts the publisher on `main` via `workflow_run`.
+Keep the deployment environment restricted to `main`.
 
 ## Version selection
 
@@ -63,22 +123,6 @@ agents.
 - [ ] Verify the Pages deployment.
 - [ ] Never move a published tag.
 
-## Automatic Pages deployment
-
-Publishing a release starts [Check documentation release](.github/workflows/documentation.yml).
-It compares the published tag with the current version in `docs/versions.json`
-on `main`. A successful check starts [Publish documentation](.github/workflows/publish-documentation.yml)
-through `workflow_run`. GitHub starts that run on the default branch, `main`,
-which is the only branch allowed to deploy to the `github-pages` environment.
-The publisher validates the catalogue, builds all editions from their tags
-and checks the site before deployment.
-
-If a run fails, inspect its logs and correct the cause first. To retry the
-latest stable release, run **Check documentation release** on `main` or use
-`gh workflow run documentation.yml --ref main`. The retry checks the latest
-GitHub release against the catalogue and starts the same publisher. Keep
-the environment restricted to `main` and leave published tags in place.
-
 ## Validation commands
 
 Run all of these locally before opening a release PR:
@@ -89,6 +133,7 @@ python tools/test_build_all_docs.py
 python tools/test_check_built_docs.py
 python tools/test_check_docs.py
 python tools/test_check_release.py
+python tools/test_prepare_release.py
 python tools/check_docs.py
 python tools/check_release.py --pre-tag --expected-version X.Y.Z
 python tools/build_all_docs.py --site-root build/docs-site --development-current
