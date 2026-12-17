@@ -27,7 +27,6 @@ procedure TCalendarSystemsTests.Test84_ISOYear;
 var
   TestDate: TDateTime;
 begin
-  WriteLn('Test84_ISOYear:Starting');
   // Test regular date
   TestDate := EncodeDate(2024, 6, 15);
   AssertEquals('Regular date should have same ISO year',
@@ -42,14 +41,12 @@ begin
   TestDate := EncodeDate(2024, 1, 1);
   AssertEquals('Jan 1 can belong to previous ISO year',
     2023, TChronoKit.GetISOYear(TestDate));
-  WriteLn('Test84_ISOYear:Finished');
 end;
 
 procedure TCalendarSystemsTests.Test85_ISOWeek;
 var
   TestDate: TDateTime;
 begin
-  WriteLn('Test85_ISOWeek:Starting');
   // Test regular week
   TestDate := EncodeDate(2024, 6, 15);
   AssertEquals('Mid-year date should have correct ISO week',
@@ -64,14 +61,12 @@ begin
   TestDate := EncodeDate(2024, 12, 28);
   AssertEquals('December 28th should be in week 52',
     52, TChronoKit.GetISOWeek(TestDate));
-  WriteLn('Test85_ISOWeek:Finished');
 end;
 
 procedure TCalendarSystemsTests.Test88_Semester;
 var
   TestDate: TDateTime;
 begin
-  WriteLn('Test88_Semester:Starting');
   // Test first semester
   TestDate := EncodeDate(2024, 1, 1);
   AssertEquals('January should be semester 1',
@@ -89,7 +84,6 @@ begin
   TestDate := EncodeDate(2024, 12, 31);
   AssertEquals('December should be semester 2',
     2, TChronoKit.GetSemester(TestDate));
-  WriteLn('Test88_Semester:Finished');
 end;
 
 procedure TCalendarSystemsTests.Test153_DecimalDateRoundTripPreservesTime;

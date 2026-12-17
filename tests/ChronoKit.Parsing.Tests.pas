@@ -24,7 +24,6 @@ implementation
 
 procedure TParsingTests.Test140_YMDValidationMessage;
 begin
-  WriteLn('Test140_YMDValidationMessage:Starting');
   try
     TChronoKit.YMD('2024-02-30');
     Fail('YMD should reject a day outside the calendar month');
@@ -37,12 +36,10 @@ begin
         Pos('YYYY-MM-DD', E.Message) > 0);
     end;
   end;
-  WriteLn('Test140_YMDValidationMessage:Finished');
 end;
 
 procedure TParsingTests.Test141_MDYValidationMessage;
 begin
-  WriteLn('Test141_MDYValidationMessage:Starting');
   try
     TChronoKit.MDY('02-30-2024');
     Fail('MDY should reject a day outside the calendar month');
@@ -55,12 +52,10 @@ begin
         Pos('MM-DD-YYYY', E.Message) > 0);
     end;
   end;
-  WriteLn('Test141_MDYValidationMessage:Finished');
 end;
 
 procedure TParsingTests.Test142_DMYValidationMessage;
 begin
-  WriteLn('Test142_DMYValidationMessage:Starting');
   try
     TChronoKit.DMY('30-02-2024');
     Fail('DMY should reject a day outside the calendar month');
@@ -73,12 +68,10 @@ begin
         Pos('DD-MM-YYYY', E.Message) > 0);
     end;
   end;
-  WriteLn('Test142_DMYValidationMessage:Finished');
 end;
 
 procedure TParsingTests.Test143_YQValidationMessage;
 begin
-  WriteLn('Test143_YQValidationMessage:Starting');
   try
     TChronoKit.YQ('2024-5');
     Fail('YQ should reject a quarter outside 1 through 4');
@@ -91,12 +84,10 @@ begin
         Pos('between 1 and 4', E.Message) > 0);
     end;
   end;
-  WriteLn('Test143_YQValidationMessage:Finished');
 end;
 
 procedure TParsingTests.Test145_YQYearValidationMessage;
 begin
-  WriteLn('Test145_YQYearValidationMessage:Starting');
   try
     TChronoKit.YQ('0-1');
     Fail('YQ should reject a year outside the TDateTime range');
@@ -109,12 +100,10 @@ begin
         Pos('between 1 and 9999', E.Message) > 0);
     end;
   end;
-  WriteLn('Test145_YQYearValidationMessage:Finished');
 end;
 
 procedure TParsingTests.Test148_ParseDateTimeValidationMessage;
 begin
-  WriteLn('Test148_ParseDateTimeValidationMessage:Starting');
   try
     TChronoKit.ParseDateTime('not-a-date');
     Fail('ParseDateTime should reject invalid date/time input');
@@ -127,7 +116,6 @@ begin
         Pos('system date/time format', E.Message) > 0);
     end;
   end;
-  WriteLn('Test148_ParseDateTimeValidationMessage:Finished');
 end;
 
 initialization
