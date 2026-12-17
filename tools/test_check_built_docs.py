@@ -118,6 +118,22 @@ class SelectorTests(unittest.TestCase):
                 self.assertIn('(current)</option>', content)
                 self.assertNotIn('selected>v1.9.1</option>', content)
 
+    def test_option_must_point_to_the_named_edition(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            site = self.build_two_version_site(Path(directory))
+            page = site / "1.9.1" / "index.html"
+            content = page.read_text(encoding="utf-8").replace("../1.9.0/index.html", "index.html")
+            page.write_text(content, encoding="utf-8")
+            self.assertTrue(any("version option 1.9.0 points to" in error for error in check_site(site)))
+
+    def test_indexed_page_must_have_a_selector(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            site = self.build_two_version_site(Path(directory))
+            page = site / "1.9.0" / "guide.html"
+            content = page.read_text(encoding="utf-8").replace('id="version-select"', "")
+            page.write_text(content, encoding="utf-8")
+            self.assertTrue(any("missing version selector" in error for error in check_site(site)))
+
     def test_dropped_version_from_selector_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             site = self.build_two_version_site(Path(directory))
