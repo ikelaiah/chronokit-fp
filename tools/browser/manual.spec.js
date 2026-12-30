@@ -27,7 +27,7 @@ test('the root opens the current manual and every edition preserves Getting Star
   await page.waitForURL(home);
   const selector = page.getByRole('combobox', { name: 'Documentation version' });
   await expect(selector.locator('option:checked')).toHaveText(label(current));
-  await page.getByRole('link', { name: 'Get Started', exact: true }).click();
+  await page.getByRole('link', { name: 'Get started', exact: true }).click();
   await page.waitForURL(current + '/Getting-Started.html');
 
   // This page is shared by every edition, including those with legacy landing pages.
@@ -46,21 +46,23 @@ test('the root opens the current manual and every edition preserves Getting Star
 
 test('sidebar, section links, next, previous and breadcrumbs navigate the current edition', async ({ page }) => {
   await page.goto(home);
-  const sidebar = page.locator('.doc-sidebar');
+  const sidebar = page.locator('.sidebar');
   await sidebar.getByRole('link', { name: 'Durations & Ranges' }).click();
   await expect(page).toHaveURL(ranges);
   await expect(sidebar.locator('[aria-current="page"]')).toHaveText('Durations & Ranges');
 
   const section = 'Use half-open ranges for schedules';
-  await page.getByRole('navigation', { name: 'On this page' }).getByText(section).click();
-  await expect(page.locator('h2:target > span')).toHaveText(section);
+  await page.locator('.toc').getByText(section).click();
+  await expect(page.locator('h2:target')).toContainText(section);
   await expect(page.locator('h2:target')).toBeInViewport();
 
-  await page.locator('.next-page').click();
+  await page.locator('.page-next').click();
   await expect(page).toHaveURL(current + '/Business-Calendars.html');
-  await page.locator('.previous-page').click();
+  await page.locator('.page-previous').click();
   await expect(page).toHaveURL(ranges);
-  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByText('Docs').click();
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByText('Guides').click();
+  await expect(page).toHaveURL(current + '/guides/date-time-arithmetic.html');
+  await page.locator('.brand').click();
   await expect(page).toHaveURL(home);
 });
 
@@ -71,7 +73,7 @@ test('keyboard search dismisses empty results and opens the exact API method', a
   await page.keyboard.press('/');
   await expect(search).toBeFocused();
   await search.fill('NoSuchChronoKitMethod');
-  await expect(results).toContainText('No documentation found');
+  await expect(results).toContainText('No pages match');
   await search.press('Escape');
   await expect(search).toHaveAttribute('aria-expanded', 'false');
   await expect(results).toBeHidden();
@@ -82,12 +84,12 @@ test('keyboard search dismisses empty results and opens the exact API method', a
   await expect(results.getByRole('link').first()).toContainText('AddBusinessDays');
   await search.press('Enter');
   await expect(page).toHaveURL(current + '/API-Reference.html#addbusinessdays');
-  await expect(page.locator('h3:target > span')).toHaveText('AddBusinessDays');
+  await expect(page.locator('h3:target')).toContainText('AddBusinessDays');
   await expect(page.locator('h3:target')).toBeInViewport();
 });
 
 async function checkDiagram(page, filename) {
-  const image = page.locator('main img.doc-image[src$="' + filename + '"]');
+  const image = page.locator('main img[src$="' + filename + '"]');
   await image.scrollIntoViewIfNeeded();
   await expect(image).toBeInViewport();
   await expect(image).toHaveAttribute('alt', /\S/);
@@ -103,7 +105,10 @@ test('mobile navigation reaches both guides and renders their diagrams', async (
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(home);
   await checkDiagram(page, 'business-deadline.svg');
-  const menu = page.locator('.mobile-navigation');
+  const menu = page.locator('.mobile-nav');
+  await page.locator('.display-toggle').click();
+  await expect(page.locator('#visual-theme')).toBeVisible();
+  await page.locator('.display-toggle').click();
   await menu.locator('summary').click();
   await menu.getByRole('link', { name: 'Business Calendars' }).click();
   await expect(page).toHaveURL(current + '/Business-Calendars.html');
@@ -116,15 +121,19 @@ test('mobile navigation reaches both guides and renders their diagrams', async (
 
 test('theme changes are visible and persist through navigation and reload', async ({ page }) => {
   await page.goto(home);
+  for (const style of ['paper', 'e-ink', 'glassmorphic', 'classic']) {
+    await page.locator('#visual-theme').selectOption(style);
+    await expect(page.locator('html')).toHaveAttribute('data-visual-theme', style);
+  }
   const body = page.locator('body');
   const light = await body.evaluate(element => getComputedStyle(element).backgroundColor);
-  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+  await page.locator('#theme-select').selectOption('dark');
   await expect(body).not.toHaveCSS('background-color', light);
   const dark = await body.evaluate(element => getComputedStyle(element).backgroundColor);
-  await page.getByRole('link', { name: 'Get Started', exact: true }).click();
+  await page.getByRole('link', { name: 'Get started', exact: true }).click();
   await expect(page).toHaveURL(current + '/Getting-Started.html');
   await expect(body).toHaveCSS('background-color', dark);
-  await page.getByRole('button', { name: 'Switch to light theme' }).click();
+  await page.locator('#theme-select').selectOption('light');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(body).toHaveCSS('background-color', light);

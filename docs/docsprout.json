@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "ChronoKit-FP",
+    "description": "Practical date, time, business-calendar and timezone documentation for Free Pascal and Lazarus.",
+    "repository_url": "https://github.com/ikelaiah/chronokit-fp",
+    "site_url": "https://ikelaiah.github.io/chronokit-fp/"
+  },
+  "theme": {
+    "style": "classic",
+    "style_picker": true,
+    "accent": "#4054b5"
+  },
+  "banner": {
+    "path": "docs/assets/chronokit-fp-banner-alternate.svg",
+    "alt": "ChronoKit-FP for Free Pascal"
+  },
+  "homepage": {
+    "sections": {
+      "capabilities": false
+    }
+  }
+}
