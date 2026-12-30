@@ -172,6 +172,8 @@ def stage_markdown(snapshot, staging, release, ref):
 def publish(snapshot, staging, output, release, ref):
     layout, fragments, aliases = stage_markdown(snapshot, staging, release, ref)
     result = build_site(root=staging, output=output, release=release, versions=VERSIONS)
+    # Pages omits hidden files. Keep the offline manual identical to the site.
+    (output / ".docsprout-site").unlink(missing_ok=True)
     metadata = f'<meta name="chronokit-release" content="{release}">'
     for name, anchors in fragments.items():
         route = (
