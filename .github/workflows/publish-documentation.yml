@@ -76,9 +76,16 @@ jobs:
           python3 tools/test_check_docs.py
           python3 tools/check_docs.py
 
+      - name: Set up the documentation builder
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: '3.13'
+      - name: Install DocSprout 1.22.0
+        run: python -m pip install -r tools/docs-requirements.txt
+
       - name: Build versioned documentation from immutable tags
         run: |
-          python3 tools/build_all_docs.py --site-root site --offline-dir artifacts --released
+          python tools/publish_docs.py
           python3 tools/check_built_docs.py --site site
 
       - name: Upload GitHub Pages artifact

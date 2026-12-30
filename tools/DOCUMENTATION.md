@@ -1,8 +1,30 @@
 # Maintaining the ChronoKit-FP documentation site
 
-The static publisher is intentionally dependency-free. It reads the Markdown
-under `docs/`, produces a versioned GitHub Pages artifact, and packages an
-offline copy.
+## Publishing with DocSprout 1.22.0
+
+Use Python 3.13 and a full clone with all tags. In a virtual environment
+at the repository root, run the following commands with a fresh output directory.
+
+~~~sh
+python -m pip install -r tools/docs-requirements.txt
+python tools/publish_docs.py --site-root site --offline-dir artifacts
+python tools/check_built_docs.py --site site
+python -m http.server --directory site --bind 127.0.0.1 8000
+~~~
+
+Open [the local site](http://127.0.0.1:8000/). Choose **Style** to switch
+between Classic, Paper, E-ink and Glassmorphic. On phones, open **Display**
+first. **Mode** controls light, dark and system colours independently.
+
+The publisher stages the catalogue in temporary native DocSprout layouts.
+It reads Markdown from the refs in `docs/versions.json` and applies the
+branding in `docs/docsprout.json` across all editions. Add `--preview` to use
+the checkout for the edition under development. The ZIP and its SHA-256 file
+in `artifacts/` cover the whole catalogue. Extract the ZIP before opening
+`index.html` offline.
+
+The older builder remains available for historical layout parsing, regression
+tests and compatibility checks. Use `tools/publish_docs.py` for the Pages site.
 
 ## Add or reorganise a page
 
@@ -19,7 +41,7 @@ useful; they are simply not first-class navigation.
 generated page: release notes, PR summaries, API audits/transitions and decision
 records may never appear in the sidebar, sidebar links must stay inside their
 own version directory, and any page with a version selector must keep the
-search box, theme toggle, and main content anchor.
+search box, theme selectors, and main content anchor.
 
 ## Add a version
 
@@ -29,10 +51,10 @@ every previously published entry. Set the new release at the TOP and update
 never use `main` for a published `source_ref`. A versioned build is produced in
 two modes:
 
-- `build_all_docs.py --development-current` (default) builds the declared
+- `publish_docs.py --preview` builds the declared
   current release from the current checkout and historical releases from their
   tags. Use it to preview unreleased work.
-- `build_all_docs.py --released` builds every release, including the current
+- `publish_docs.py` builds every release, including the current
   one, from its immutable tag. Use it for anything published.
 
 Older release tags predate `layout.json` and `index.md`. The builder falls
@@ -64,7 +86,7 @@ python tools/test_check_docs.py
 python tools/test_check_release.py
 python tools/check_docs.py
 python tools/check_release.py --pre-tag
-python tools/build_all_docs.py --site-root site --offline-dir artifacts
+python tools/publish_docs.py --preview --site-root site --offline-dir artifacts
 python tools/check_built_docs.py --site site
 ```
 
@@ -90,7 +112,7 @@ command. To test changes before deploying, build a preview from the
 repository root with all historical tags available.
 
 ```sh
-python tools/build_all_docs.py --site-root build/docs-site --development-current
+python tools/publish_docs.py --site-root build/docs-site --preview
 DOCS_PREVIEW=1 npm --prefix tools/browser test
 ```
 

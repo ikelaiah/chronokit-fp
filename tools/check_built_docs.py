@@ -30,6 +30,8 @@ class PageParser(HTMLParser):
         self.duplicate_identifiers: set[str] = set()
         self.release_values: list[str] = []
         self.title_count = 0
+        self.in_versions = True
+        self.in_sidebar = False
         self.has_selector = False
         self.version_options: list[tuple[str, str, bool]] = []
         self._option_value: str | None = None
@@ -43,16 +45,22 @@ class PageParser(HTMLParser):
             if identifier in self.identifiers:
                 self.duplicate_identifiers.add(identifier)
             self.identifiers.add(identifier)
+        if tag == "nav":
+            self.in_sidebar = "sidebar" in (values.get("class") or "").split()
+        if tag == "select":
+            self.in_versions = values.get("id") == "version-select"
         if tag == "select" and values.get("id") == "version-select":
             self.has_selector = True
-        if tag == "option":
+        if tag == "option" and self.in_versions:
             self._option_value = str(values.get("value", ""))
             self._option_selected = "selected" in values
             self._option_label = []
+        if tag == "link" and values.get("rel") == "icon" and str(values.get("href")).startswith("data:image/svg+xml,"):
+            return  # DocSprout's embedded favicon is not a file route.
         if tag in {"a", "link"} and values.get("href"):
             self.links.append(str(values["href"]))
             css_classes = (values.get("class") or "").split()
-            if tag == "a" and "nav-link" in css_classes and "external-link" not in css_classes:
+            if tag == "a" and (self.in_sidebar or "nav-link" in css_classes) and "external-link" not in css_classes:
                 self.nav_links.append(str(values["href"]))
         if tag in {"img", "script"} and values.get("src"):
             self.links.append(str(values["src"]))
@@ -66,6 +74,8 @@ class PageParser(HTMLParser):
             self._option_label.append(data)
 
     def handle_endtag(self, tag: str) -> None:
+        if tag == "nav":
+            self.in_sidebar = False
         if tag == "option" and self._option_value is not None:
             label = "".join(self._option_label).strip()
             self.version_options.append((self._option_value, label, self._option_selected))
@@ -149,7 +159,8 @@ def check_page(page: Path, site: Path, release: str, current: str, releases: set
         if enforce_internal_nav and any(pattern.match(relative.as_posix()) for pattern in NAV_INTERNAL_PATTERNS):
             errors.append(f"{page}: internal/history page appears in the sidebar: {nav_link}")
     if parsed.has_selector:
-        missing_ui = sorted(set(REQUIRED_UI_IDS) - parsed.identifiers)
+        required = ("search", "theme-select", "visual-theme", "content") if "visual-theme" in parsed.identifiers else REQUIRED_UI_IDS
+        missing_ui = sorted(set(required) - parsed.identifiers)
         if missing_ui:
             errors.append(f"{page}: page with a version selector is missing UI elements: {', '.join(missing_ui)}")
         option_releases: set[str] = set()
@@ -220,6 +231,9 @@ def check_site(site: Path) -> list[str]:
                     or identity["source_ref"] != entry["source_ref"]):
                 raise ValueError("release/source_ref identity mismatch")
             indexed = json.loads((directory / "search-index.json").read_text(encoding="utf-8"))
+            native = isinstance(indexed, dict)
+            if native:
+                indexed = indexed["entries"]
             if not isinstance(indexed, list) or not indexed:
                 raise ValueError("search index must be a non-empty list")
             if identity.get("page_count") != len(indexed):
@@ -234,7 +248,8 @@ def check_site(site: Path) -> list[str]:
         except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
             errors.append(f"{directory}: invalid release output: {exc}")
             continue
-        for asset in ("assets/site.css", "assets/site.js", "search-index.js"):
+        search_assets = ("assets/search-data.js", "assets/routes.js") if native else ("search-index.js",)
+        for asset in ("assets/site.css", "assets/site.js", *search_assets):
             if not (directory / asset).is_file():
                 errors.append(f"{directory}: missing required asset: {asset}")
         navigation_mode = None

@@ -68,7 +68,12 @@ def download(url: str, expected: bytes | None = None) -> bytes:
 def release_archive(repository: str, version: str, expected_sha256: str = "") -> bytes:
     tag = f"v{version}"
     repo = repository.removeprefix("https://github.com/")
-    release = json.loads(download(f"https://api.github.com/repos/{repo}/releases/latest"))
+    # The 1.8.2 package predates the independently published DocSprout edition.
+    endpoint = "latest"
+    if version == "1.8.2" and not expected_sha256:
+        tag = "docs-v1.8.2-docsprout-1.22.0"
+        endpoint = f"tags/{tag}"
+    release = json.loads(download(f"https://api.github.com/repos/{repo}/releases/{endpoint}"))
     if (release.get("tag_name") != tag or not release.get("published_at")
             or release.get("draft") is not False or release.get("prerelease") is not False
             or release.get("html_url") != f"{repository}/releases/tag/{tag}"):
